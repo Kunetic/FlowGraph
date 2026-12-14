@@ -1,122 +1,75 @@
-// Works out where every node box goes and how big it is.
+// Works out where every box of a view goes and how big it is.
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
+// Stubs for outside nodes stand to the left and right of everything else.
 
-const LEAF_WIDTH = 120;
-const LEAF_HEIGHT = 48;
+const BOX_WIDTH = 120;
+const BOX_HEIGHT = 48;
 const LETTER_WIDTH = 8;
 const PADDING = 16;
-const TITLE_HEIGHT = 32;
 const GAP = 60;
+const STUB_GAP = 100;
 
 /**
- * Give every node a box on the drawing.
- * Outer nodes come before the nodes inside them, which is also the order to draw them in.
+ * Give every node and stub in a view a box on the drawing.
  *
- * @param {object} graph A graph that passed the server's checks.
- * @returns {Map<string, {x: number, y: number, width: number, height: number,
- *     label: string, isContainer: boolean}>} A box per node ID, in pixels.
+ * @param {{nodes: object[], stubs: object[]}} view The result of buildView().
+ * @param {object} layout Saved positions by node ID.
+ * @returns {Map<string, {id: string, x: number, y: number, width: number, height: number,
+ *     label: string, isContainer?: boolean, side?: string}>} A box per ID, in pixels.
  */
-export function placeNodes(graph) {
-  const childrenByParent = groupByParent(graph.nodes);
-  const layout = graph.layout ?? {};
+export function placeNodes(view, layout) {
+  const nodeBoxes = placeViewNodes(view.nodes, layout);
+  const stubBoxes = placeStubs(view.stubs, nodeBoxes);
 
-  // Size and arrange everything from the inside out.
-  const topNodes = childrenByParent.get(null) ?? [];
-  const measured = topNodes.map((node) => measureNode(node, childrenByParent, layout));
-  const arranged = arrangeSiblings(measured, layout, 0, 0);
-
-  const boxes = new Map();
-  addBoxes(arranged, 0, 0, boxes);
-
-  return boxes;
+  return new Map([...nodeBoxes, ...stubBoxes].map((box) => [box.id, box]));
 }
 
-/** Collect the nodes that share a parent. Top level nodes are listed under null. */
-function groupByParent(nodes) {
-  const groups = new Map();
+/** Put saved nodes where they belong, and the others in a row underneath. */
+function placeViewNodes(nodes, layout) {
+  const isSaved = (node) => Object.hasOwn(layout, node.id);
 
-  // Add each node to the list of its parent.
-  for (const node of nodes) {
-    const parentId = node.parent ?? null;
-    if (!groups.has(parentId)) {
-      groups.set(parentId, []);
-    }
-    groups.get(parentId).push(node);
-  }
+  const saved = nodes.filter(isSaved)
+    .map((node) => sizeBox(node, layout[node.id].x, layout[node.id].y));
 
-  return groups;
-}
-
-/** Find the size of a node, including everything inside it. */
-function measureNode(node, childrenByParent, layout) {
-  const label = node.label ?? node.id;
-  const labelWidth = Math.max(LEAF_WIDTH, label.length * LETTER_WIDTH + 2 * PADDING);
-  const children = childrenByParent.get(node.id) ?? [];
-
-  if (children.length === 0) {
-    return { node, label, left: 0, top: 0, width: labelWidth, height: LEAF_HEIGHT, children: [] };
-  }
-
-  // Arrange the contents first, then wrap a box around them.
-  const measured = children.map((child) => measureNode(child, childrenByParent, layout));
-  const arranged = arrangeSiblings(measured, layout, PADDING, TITLE_HEIGHT);
-  const bounds = findBounds(arranged);
-
-  // The box grows left or up if a child was placed before the parent's corner.
-  const left = Math.min(0, bounds.left - PADDING);
-  const top = Math.min(0, bounds.top - TITLE_HEIGHT);
-  const width = Math.max(labelWidth, bounds.right + PADDING - left);
-  const height = bounds.bottom + PADDING - top;
-
-  return { node, label, left, top, width, height, children: arranged };
-}
-
-/** Choose a position for nodes that share a parent, relative to that parent. */
-function arrangeSiblings(measured, layout, startX, startY) {
-  const isSaved = (item) => Object.hasOwn(layout, item.node.id);
-
-  // Nodes with a saved position go exactly there.
-  const saved = measured.filter(isSaved)
-    .map((item) => ({ ...item, x: layout[item.node.id].x, y: layout[item.node.id].y }));
-
-  // The rest form a row underneath.
-  const rowTop = saved.length > 0 ? findBounds(saved).bottom + GAP : startY;
-  let nextLeft = startX;
-  const row = measured.filter((item) => !isSaved(item)).map((item) => {
-    const placed = { ...item, x: nextLeft - item.left, y: rowTop - item.top };
-    nextLeft += item.width + GAP;
-    return placed;
+  // Start the row below the lowest saved box.
+  const rowTop = saved.length > 0
+    ? Math.max(...saved.map((box) => box.y + box.height)) + GAP
+    : 0;
+  let nextLeft = 0;
+  const row = nodes.filter((node) => !isSaved(node)).map((node) => {
+    const box = sizeBox(node, nextLeft, rowTop);
+    nextLeft += box.width + GAP;
+    return box;
   });
 
   return [...saved, ...row];
 }
 
-/** Find the smallest rectangle around a set of arranged nodes. */
-function findBounds(arranged) {
-  return {
-    left: Math.min(...arranged.map((item) => item.x + item.left)),
-    top: Math.min(...arranged.map((item) => item.y + item.top)),
-    right: Math.max(...arranged.map((item) => item.x + item.left + item.width)),
-    bottom: Math.max(...arranged.map((item) => item.y + item.top + item.height)),
-  };
+/** Stack the stubs in a column on their own side of the nodes. */
+function placeStubs(stubs, nodeBoxes) {
+  const left = Math.min(...nodeBoxes.map((box) => box.x));
+  const right = Math.max(...nodeBoxes.map((box) => box.x + box.width));
+  const top = Math.min(...nodeBoxes.map((box) => box.y));
+
+  // Each side fills up from the top.
+  const nextTop = { left: top, right: top };
+
+  return stubs.map((stub) => {
+    const box = sizeBox(stub, right + STUB_GAP, nextTop[stub.side]);
+    if (stub.side === "left") {
+      box.x = left - STUB_GAP - box.width;
+    }
+    nextTop[stub.side] += box.height + PADDING;
+    return box;
+  });
 }
 
-/** Turn positions relative to a parent into positions on the whole drawing. */
-function addBoxes(arranged, parentX, parentY, boxes) {
-  for (const item of arranged) {
-    const originX = parentX + item.x;
-    const originY = parentY + item.y;
+/** Make a box wide enough for its label. */
+function sizeBox(item, x, y) {
+  // A container also needs room for its marker.
+  const letters = item.label.length + (item.isContainer ? 2 : 0);
+  const width = Math.max(BOX_WIDTH, letters * LETTER_WIDTH + 2 * PADDING);
 
-    // Record this box before its children, so it gets drawn underneath them.
-    boxes.set(item.node.id, {
-      x: originX + item.left,
-      y: originY + item.top,
-      width: item.width,
-      height: item.height,
-      label: item.label,
-      isContainer: item.children.length > 0,
-    });
-    addBoxes(item.children, originX, originY, boxes);
-  }
+  return { ...item, x, y, width, height: BOX_HEIGHT };
 }

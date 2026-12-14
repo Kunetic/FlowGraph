@@ -7,21 +7,22 @@ const MARGIN = 60;
 const LABEL_LIFT = 9;
 
 /**
- * Fill an SVG element with the graph.
+ * Fill an SVG element with one view of the graph.
  *
  * @param {SVGSVGElement} svg The element to draw in.
- * @param {object} graph A graph that passed the server's checks.
- * @param {Map<string, object>} boxes The node boxes from placeNodes().
+ * @param {object[]} connectors The lines of the view.
+ * @param {Map<string, object>} boxes The boxes from placeNodes().
+ * @param {(nodeId: string) => void} onOpen Called when a container is double-clicked.
  */
-export function drawGraph(svg, graph, boxes) {
+export function drawGraph(svg, connectors, boxes, onOpen) {
   fitToContent(svg, [...boxes.values()]);
   svg.replaceChildren(createArrowHead());
 
-  // Lines go on top of the boxes so they stay visible inside containers.
+  // Lines go on top of the boxes so they stay visible.
   for (const box of boxes.values()) {
-    svg.append(createNode(box));
+    svg.append(createNode(box, onOpen));
   }
-  for (const shape of shapeConnectors(graph.connectors, boxes)) {
+  for (const shape of shapeConnectors(connectors, boxes)) {
     svg.append(createConnector(shape));
   }
 }
@@ -54,14 +55,19 @@ function createArrowHead() {
   return marker;
 }
 
-/** Make a box with its label. A container has its label at the top. */
-function createNode(box) {
-  const group = createElement("g", { class: box.isContainer ? "node container" : "node" });
+/** Make a box with its label. A container gets a marker and can be opened. */
+function createNode(box, onOpen) {
+  const kind = box.side ? "node stub" : box.isContainer ? "node container" : "node";
+  const group = createElement("g", { class: kind });
   const rect = createElement("rect", {
     x: box.x, y: box.y, width: box.width, height: box.height, rx: 6,
   });
-  const labelY = box.isContainer ? box.y + 16 : box.y + box.height / 2;
-  group.append(rect, createText(box.label, box.x + box.width / 2, labelY));
+  const label = box.isContainer ? `${box.label} ▸` : box.label;
+  group.append(rect, createText(label, box.x + box.width / 2, box.y + box.height / 2));
+
+  if (box.isContainer) {
+    group.addEventListener("dblclick", () => onOpen(box.id));
+  }
 
   return group;
 }

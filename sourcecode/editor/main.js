@@ -1,9 +1,11 @@
-// Starts the viewer: get the graph, work out where everything goes, and draw it.
+// Starts the viewer: get the graph, then draw the view named in the page address.
 // This file owns the graph data. The page only displays it.
 
+import { buildOpenAddress, drawPath } from "./breadcrumb.js";
 import { fetchGraph } from "./graph_client.js";
 import { placeNodes } from "./node_placement.js";
 import { drawGraph } from "./svg_renderer.js";
+import { buildView } from "./view_builder.js";
 
 let graph = null;
 
@@ -18,7 +20,26 @@ async function showGraph() {
   }
 
   graph = report.graph;
-  drawGraph(document.getElementById("canvas"), graph, placeNodes(graph));
+  drawView();
+
+  // Following a link, double-clicking or going back changes the address.
+  window.addEventListener("hashchange", drawView);
+}
+
+/** Draw the level of the graph that the page address asks for. */
+function drawView() {
+  const openId = new URLSearchParams(window.location.hash.slice(1)).get("open");
+  const view = buildView(graph, openId);
+
+  drawPath(document.getElementById("path"), view.path);
+  const boxes = placeNodes(view, graph.layout ?? {});
+  drawGraph(document.getElementById("canvas"), view.connectors, boxes, openNode);
+  window.scrollTo(0, 0);
+}
+
+/** Look inside a node. */
+function openNode(nodeId) {
+  window.location.hash = buildOpenAddress(nodeId);
 }
 
 /** List problems on the page so they can be fixed. */
