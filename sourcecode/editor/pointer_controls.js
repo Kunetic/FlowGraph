@@ -1,10 +1,13 @@
 // Turns mouse actions on the drawing into selecting, dragging, resizing, panning,
-// zooming and opening. Shift with the mouse changes what is selected.
-// The right button opens a menu.
+// zooming and opening.
+// The left button selects and drags. The right button pans, or opens a menu on a click.
+// Shift or Ctrl (Cmd on a Mac) adds to the selection.
 
 const DRAG_THRESHOLD = 4;
 const ZOOM_SPEED = 0.0015;
 const PIXELS_PER_LINE = 33;
+const RIGHT_BUTTON = 2;
+const IS_MAC = navigator.platform.startsWith("Mac");
 
 /**
  * Listen to the mouse on the drawing.
@@ -14,7 +17,7 @@ const PIXELS_PER_LINE = 33;
  *     getBoxes() gives the boxes on screen, getScale() the zoom level,
  *     onPress() is called first, onSelect(id) takes null for empty space,
  *     isInGroup(id) is true for one of several selected items,
- *     onToggle(id) and onSelectInside(rectangle) change the selection,
+ *     onToggle(id) and onSelectInside(rectangle, isAdding) change the selection,
  *     onDrag(id, position, x, y) shows a move, onDrop(id, position, x, y) keeps it,
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
@@ -27,18 +30,15 @@ export function watchPointer(svg, actions) {
   svg.addEventListener("pointerdown", (event) => handlePress(event, actions));
 
   svg.addEventListener("dblclick", (event) => {
-    if (event.shiftKey) {
+    if (isAddingToSelection(event)) {
       return;
     }
     const isOnLabel = event.target.closest("[data-label]") !== null;
     actions.onDoubleClick(findId(event), isOnLabel);
   });
 
-  // Our own menu replaces the browser's.
-  svg.addEventListener("contextmenu", (event) => {
-    event.preventDefault();
-    actions.onContextMenu(findId(event), event.clientX, event.clientY);
-  });
+  // Our own menu replaces the browser's. It opens when the button is released.
+  svg.addEventListener("contextmenu", (event) => event.preventDefault());
 
   // Not passive, so the page itself does not scroll or zoom.
   svg.addEventListener("wheel", (event) => {
@@ -53,10 +53,16 @@ function findId(event) {
   return event.target.closest("[data-id]")?.getAttribute("data-id") ?? null;
 }
 
-/** Decide what pressing the left button starts. */
+/** Check for the keys that mean "add to what is selected". */
+function isAddingToSelection(event) {
+  return event.shiftKey || (IS_MAC ? event.metaKey : event.ctrlKey);
+}
+
+/** Decide what pressing a mouse button starts. */
 function handlePress(event, actions) {
   // On a Mac, Ctrl with a click is a right click.
-  if (event.button !== 0 || event.ctrlKey) {
+  const isRight = event.button === RIGHT_BUTTON || (IS_MAC && event.ctrlKey);
+  if (event.button !== 0 && !isRight) {
     return;
   }
   // Stops the browser from selecting page text while dragging.
@@ -64,8 +70,14 @@ function handlePress(event, actions) {
   actions.onPress();
   const id = findId(event);
 
-  if (event.shiftKey) {
-    followSelectionBox(event, id, actions);
+  if (isRight) {
+    const openMenu = () => actions.onContextMenu(id, event.clientX, event.clientY);
+    followPan(event, actions, openMenu);
+  } else if (isAddingToSelection(event)) {
+    followSelectionBox(event, actions, {
+      isAdding: true,
+      click: () => (id === null ? null : actions.onToggle(id)),
+    });
   } else if (event.target.closest("[data-open]") !== null) {
     // The open button works on a single click and does not select or drag.
     actions.onOpen(id);
@@ -95,18 +107,18 @@ function startDrag(event, id, actions) {
     actions.onSelect(id);
   }
 
-  // Nodes are dragged. Empty space, lines and stubs move the view.
+  // Nodes are dragged. From empty space, lines and stubs you draw a selection rectangle.
   const box = actions.getBoxes().get(id);
+  const click = () => (isInGroup || id === null ? actions.onSelect(id) : null);
   if (box === undefined) {
-    // A click on empty space, without moving, clears the selection.
-    followPan(event, actions, () => (id === null ? actions.onSelect(null) : null));
+    followSelectionBox(event, actions, { isAdding: false, click });
   } else {
-    followNodeDrag(event, box, actions, () => (isInGroup ? actions.onSelect(id) : null));
+    followNodeDrag(event, box, actions, click);
   }
 }
 
-/** Draw a selection rectangle. A click without movement adds or removes one item. */
-function followSelectionBox(start, id, actions) {
+/** Draw a selection rectangle. A click without movement does what click() says. */
+function followSelectionBox(start, actions, { isAdding, click }) {
   const outline = document.createElement("div");
   outline.className = "selection-box";
   const rectangle = (event) => ({
@@ -129,10 +141,10 @@ function followSelectionBox(start, id, actions) {
     move,
     drop: (event) => {
       outline.remove();
-      actions.onSelectInside(rectangle(event));
+      actions.onSelectInside(rectangle(event), isAdding);
     },
     cancel: () => outline.remove(),
-    click: () => (id === null ? null : actions.onToggle(id)),
+    click,
   });
 }
 

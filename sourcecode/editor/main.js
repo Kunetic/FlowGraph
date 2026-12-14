@@ -78,7 +78,7 @@ function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor }) 
     onSelect: (id) => actions.select(id),
     isInGroup: (id) => actions.isInGroup(id),
     onToggle: (id) => actions.toggle(id),
-    onSelectInside: (rectangle) => actions.selectInside(rectangle),
+    onSelectInside: (rectangle, isAdding) => actions.selectInside(rectangle, isAdding),
     onDrag: (id, position, x, y) => drags.previewMove(id, position, x, y),
     onDrop: (id, position, x, y) => drags.keepMove(id, position, x, y),
     onEndDrag: (id, end, x, y) => drags.previewEnd(id, end, x, y),

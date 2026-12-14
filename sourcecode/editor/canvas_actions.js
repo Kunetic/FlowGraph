@@ -57,10 +57,10 @@ export class CanvasActions {
     this.#canvas.select(selected);
   }
 
-  /** Add everything inside a rectangle of the window to the selection. */
-  selectInside(rectangle) {
-    const found = this.#canvas.findIdsInside(rectangle);
-    this.#canvas.select([...this.#canvas.selectedIds, ...found]);
+  /** Select everything inside a rectangle of the window, or add it to the selection. */
+  selectInside(rectangle, isAdding) {
+    const kept = isAdding ? this.#canvas.selectedIds : [];
+    this.#canvas.select([...kept, ...this.#canvas.findIdsInside(rectangle)]);
   }
 
   /** Select everything on the current level. */
