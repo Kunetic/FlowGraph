@@ -5,7 +5,7 @@
 // Stubs for outside nodes stand to the left and right of everything else, until moved.
 // The free end of a line is a box without size.
 
-import { findIconHeight } from "./icon_layout.js";
+import { findIconHeight, TITLE_SPACING } from "./icon_layout.js";
 
 const BOX_WIDTH = 120;
 const BOX_HEIGHT = 48;
@@ -116,7 +116,7 @@ function sizeBox(item, x, y, saved = {}) {
 
   const count = item.icons?.length ?? 0;
   const minHeight = count > 0 ? findIconHeight(count, width) : MINIMUM_HEIGHT;
-  const usualHeight = count > 0 ? minHeight : BOX_HEIGHT;
+  const usualHeight = count > 0 ? minHeight + TITLE_SPACING : BOX_HEIGHT;
   const height = Math.max(minHeight, saved.height ?? usualHeight);
 
   return { ...item, x, y, width, height, minWidth, minHeight };
