@@ -167,6 +167,12 @@ export class CanvasActions {
     }
   }
 
+  /** Select a node and change its label, with the typing cursor at the end. */
+  editLabel(nodeId) {
+    this.select(nodeId);
+    this.#editLabel(findItem(this.#store.graph, nodeId));
+  }
+
   /** Put the text field over the label of a node or connector. */
   #editLabel(item, selectAll = false) {
     const center = this.#canvas.findLabelCenter(item.id);

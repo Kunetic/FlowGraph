@@ -98,6 +98,7 @@ function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor, de
     onResize: (id, edges, dx, dy) => drags.previewResize(id, edges, dx, dy),
     onResizeDrop: (id, edges, dx, dy) => drags.keepResize(id, edges, dx, dy),
     onCancel: () => drags.cancel(),
+    onClickLabel: (id) => actions.editLabel(id),
     onDoubleClick: (id, isOnLabel) => actions.handleDoubleClick(id, isOnLabel),
     onOpen: (id) => actions.open(id),
     onSelectIcon: (id, index) => actions.selectIcon(id, index),

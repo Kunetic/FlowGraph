@@ -1,6 +1,7 @@
 // Turns mouse actions on the drawing into selecting, dragging, resizing, panning,
 // zooming and opening.
-// The left button selects and drags. The right button pans, or opens a menu on a click.
+// The left button selects and drags, and a click on a node's title renames it.
+// The right button pans, or opens a menu on a click.
 // Shift or Ctrl (Cmd on a Mac) adds to the selection.
 
 const DRAG_THRESHOLD = 4;
@@ -21,7 +22,8 @@ const IS_MAC = navigator.platform.startsWith("Mac");
  *     onDrag(id, position, x, y) shows a move, onDrop(id, position, x, y) keeps it,
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
- *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens, onSelectIcon(id, index) selects a decoration,
+ *     onCancel() drops it, onClickLabel(id) renames a node,
+ *     onDoubleClick(id, isOnLabel) renames or opens, onSelectIcon(id, index) selects a decoration,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
  *     onContextMenu(id, x, y) shows the right click menu,
  *     and onZoom(clientX, clientY, factor) zooms.
@@ -124,6 +126,11 @@ function startDrag(event, id, actions) {
     return;
   }
 
+  startItemDrag(event, id, actions);
+}
+
+/** Drag a node, or draw a selection rectangle from anything else. */
+function startItemDrag(event, id, actions) {
   // Pressing on one of several selected items keeps them all, so they can be dragged.
   const isInGroup = actions.isInGroup(id);
   if (id !== null && !isInGroup) {
@@ -135,9 +142,12 @@ function startDrag(event, id, actions) {
   const click = () => (isInGroup || id === null ? actions.onSelect(id) : null);
   if (box === undefined) {
     followSelectionBox(event, actions, { isAdding: false, click });
-  } else {
-    followNodeDrag(event, box, actions, click);
+    return;
   }
+
+  // A click on the title renames the node. Dragging by the title still moves it.
+  const isOnLabel = event.target.closest("[data-label]") !== null;
+  followNodeDrag(event, box, actions, isOnLabel ? () => actions.onClickLabel(id) : click);
 }
 
 /** Drag the box of an outside node. It cannot be selected, so a click clears the selection. */
