@@ -129,9 +129,11 @@ export class DetailPanel {
       .addEventListener("click", () => this.#onDismiss());
     watchTextKeys(this.#editor);
 
-    // Pressing elsewhere ends editing. The drawing would not take the cursor away itself.
+    // Pressing the title or outside the panel ends editing. Dragging the panel and the drawing
+    // would not take the cursor away themselves.
     window.addEventListener("pointerdown", (event) => {
-      if (!this.#panel.contains(event.target) && document.activeElement === this.#editor) {
+      const isAway = !this.#panel.contains(event.target) || event.target.closest(".title") !== null;
+      if (isAway && document.activeElement === this.#editor) {
         this.#editor.blur();
       }
     }, { capture: true });
