@@ -1,6 +1,7 @@
 // Decides what is shown when you look inside one node, or at the top level.
 // Only the direct children of the open node are shown.
 // Lines are moved to the boxes you can see, and lines that leave the view end at a stub.
+// There is one stub per outside node: on the left if it sends anything in, else on the right.
 // A line with a free end is only shown on the level it belongs to.
 
 /**
@@ -26,9 +27,15 @@ export function buildView(graph, openId) {
       isContainer: node.nested === true || parentIds.has(node.id),
     }));
 
-  const routes = routeConnectors(graph.connectors, viewId, nodesById);
+  const { stubs, ...routes } = routeConnectors(graph.connectors, viewId, nodesById);
 
-  return { nodes, ...routes, path: findPath(viewId, nodesById) };
+  // A stub that has been moved remembers where it was put.
+  const places = graph.outside?.[viewId] ?? {};
+  const placed = stubs.map((stub) => (Object.hasOwn(places, stub.nodeId)
+    ? { ...stub, saved: places[stub.nodeId] }
+    : stub));
+
+  return { nodes, ...routes, stubs: placed, path: findPath(viewId, nodesById) };
 }
 
 /** Choose the lines of a view, and add stubs and free ends for them. */
@@ -95,8 +102,10 @@ function findVisibleId(nodeId, viewId, nodesById) {
 
 /** Make sure there is a stub for an outside node, and give back its ID. */
 function addStub(stubs, side, nodeId, nodesById) {
-  const id = JSON.stringify(["stub", side, nodeId]);
-  stubs.set(id, { id, side, nodeId, label: nameNode(nodesById.get(nodeId)) });
+  const id = JSON.stringify(["stub", nodeId]);
+  const isLeft = side === "left" || stubs.get(id)?.side === "left";
+  const label = nameNode(nodesById.get(nodeId));
+  stubs.set(id, { id, side: isLeft ? "left" : "right", nodeId, label });
 
   return id;
 }

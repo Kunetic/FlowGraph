@@ -157,6 +157,25 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["layout"]["ghost"] = {"x": 0, "y": 0}
         self.assert_error("ghost")
 
+    def test_outside_positions(self) -> None:
+        """Saved positions of outside nodes are accepted."""
+
+        self.graph["outside"] = {"server": {"editor": {"x": 1, "y": 2}}}
+
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+    def test_missing_outside_node(self) -> None:
+        """An outside position for a node that does not exist is reported."""
+
+        self.graph["outside"] = {"server": {"ghost": {"x": 1, "y": 2}}}
+        self.assert_error("ghost")
+
+    def test_bad_outside_shape(self) -> None:
+        """The outside section must be an object of objects."""
+
+        self.graph["outside"] = {"server": []}
+        self.assert_error("outside")
+
     def test_parent_loop(self) -> None:
         """Two nodes that contain each other are both reported."""
 

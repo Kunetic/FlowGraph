@@ -88,6 +88,12 @@ function handlePress(event, actions) {
 
 /** Start dragging whatever is under the mouse. */
 function startDrag(event, id, actions) {
+  const stubId = event.target.closest("[data-stub]")?.getAttribute("data-stub");
+  if (stubId !== undefined) {
+    startStubDrag(event, stubId, actions);
+    return;
+  }
+
   const end = event.target.closest("[data-end]")?.getAttribute("data-end");
   const edges = event.target.closest("[data-resize]")?.getAttribute("data-resize");
   if (end !== undefined) {
@@ -107,7 +113,7 @@ function startDrag(event, id, actions) {
     actions.onSelect(id);
   }
 
-  // Nodes are dragged. From empty space, lines and stubs you draw a selection rectangle.
+  // Nodes are dragged. From empty space and lines you draw a selection rectangle.
   const box = actions.getBoxes().get(id);
   const click = () => (isInGroup || id === null ? actions.onSelect(id) : null);
   if (box === undefined) {
@@ -115,6 +121,12 @@ function startDrag(event, id, actions) {
   } else {
     followNodeDrag(event, box, actions, click);
   }
+}
+
+/** Drag the box of an outside node. It cannot be selected, so a click clears the selection. */
+function startStubDrag(event, stubId, actions) {
+  const click = () => actions.onSelect(null);
+  followNodeDrag(event, actions.getBoxes().get(stubId), actions, click);
 }
 
 /** Draw a selection rectangle. A click without movement does what click() says. */

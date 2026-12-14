@@ -1,7 +1,7 @@
 // Works out where every box of a view goes and how big it is.
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
-// Stubs for outside nodes stand to the left and right of everything else.
+// Stubs for outside nodes stand to the left and right of everything else, until moved.
 // The free end of a line is a box without size.
 
 const BOX_WIDTH = 120;
@@ -83,7 +83,7 @@ function placeViewNodes(nodes, layout) {
   return [...saved, ...row];
 }
 
-/** Stack the stubs in a column on their own side of the nodes. */
+/** Put moved stubs where they were put, and the others in a column on their own side. */
 function placeStubs(stubs, nodeBoxes) {
   const isEmpty = nodeBoxes.length === 0;
   const left = isEmpty ? 0 : Math.min(...nodeBoxes.map((box) => box.x));
@@ -98,8 +98,9 @@ function placeStubs(stubs, nodeBoxes) {
     if (stub.side === "left") {
       box.x = left - STUB_GAP - box.width;
     }
+    // A moved stub still takes up its slot, so the others do not jump.
     nextTop[stub.side] += box.height + PADDING;
-    return box;
+    return { ...box, ...stub.saved };
   });
 }
 

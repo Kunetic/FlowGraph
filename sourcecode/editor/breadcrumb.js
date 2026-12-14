@@ -12,7 +12,10 @@ export function drawPath(nav, path) {
   // Every step is a link, except the one you are looking at.
   const items = steps.map((step, index) => {
     if (index === steps.length - 1) {
-      return step.label;
+      // Wrapped, so it can be spaced like the links.
+      const here = document.createElement("span");
+      here.textContent = step.label;
+      return here;
     }
     const link = document.createElement("a");
     link.textContent = step.label;

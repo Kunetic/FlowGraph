@@ -56,7 +56,15 @@ export function unpackNode(graph, nodeId, { viewPositions, nodeBox, contentPosit
 
   const lines = raiseLooseLines(graph, nodeId, level, { dx, dy });
 
-  return { ...graph, nodes, ...lines, layout: { ...layout, ...lines.layout } };
+  const unpacked = { ...graph, nodes, ...lines, layout: { ...layout, ...lines.layout } };
+
+  // The node is no longer a level, so it has no outside nodes to place.
+  if (unpacked.outside === undefined) {
+    return unpacked;
+  }
+  const { [nodeId]: gone, ...outside } = unpacked.outside;
+
+  return { ...unpacked, outside };
 }
 
 /**

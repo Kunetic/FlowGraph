@@ -10,7 +10,7 @@ import math
 FORMAT_VERSION = 1
 ARROW_VALUES = ("both", "tail", "none")
 
-TOP_FIELDS = ("version", "nodes", "connectors", "layout")
+TOP_FIELDS = ("version", "nodes", "connectors", "layout", "outside")
 NODE_FIELDS = ("id", "label", "meta", "parent", "nested")
 CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent")
 CONNECTOR_ENDS = ("from", "to")
@@ -59,6 +59,10 @@ def _find_top_errors(graph: object) -> list[str]:
     if not isinstance(graph.get("layout", {}), dict):
         errors.append("\"layout\" must be an object.")
 
+    outside = graph.get("outside", {})
+    if not isinstance(outside, dict) or not all(map(_is_object, outside.values())):
+        errors.append("\"outside\" must be an object of objects.")
+
     return errors
 
 
@@ -84,6 +88,18 @@ def _find_content_errors(graph: dict) -> list[str]:
             errors += _find_free_end_errors(name, position)
         else:
             errors += _find_item_errors(name, position, NODE_LAYOUT_FIELDS, ("x", "y"))
+
+    return errors + _find_outside_errors(graph)
+
+
+def _find_outside_errors(graph: dict) -> list[str]:
+    """Check the saved positions of nodes outside a level."""
+
+    errors = []
+    for level_id, positions in graph.get("outside", {}).items():
+        for node_id, position in positions.items():
+            name = f"The position of '{node_id}' outside '{level_id}'"
+            errors += _find_item_errors(name, position, ("x", "y"), ("x", "y"))
 
     return errors
 
@@ -168,6 +184,12 @@ def _find_missing_references(graph: dict) -> list[str]:
     node_ids = {node["id"] for node in graph["nodes"]}
     errors = [f"{source} points to '{target}', which is not a node."
               for source, target in references if target not in node_ids]
+
+    # Both the level and the node of an outside position must be nodes.
+    named = {node_id for level_id, positions in graph.get("outside", {}).items()
+             for node_id in (level_id, *positions)}
+    errors += [f"\"outside\" points to '{node_id}', which is not a node."
+               for node_id in sorted(named - node_ids)]
 
     # The layout may also name connectors.
     known_ids = node_ids | {connector["id"] for connector in graph["connectors"]}

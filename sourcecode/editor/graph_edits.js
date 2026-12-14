@@ -2,6 +2,7 @@
 // Each one returns a new graph and leaves the old one alone, which makes undo simple.
 
 import { withArrow } from "./arrows.js";
+import { forgetOutsidePositions } from "./outside_positions.js";
 
 /**
  * Move a node to a new position.
@@ -167,7 +168,7 @@ export function deleteItems(graph, itemIds) {
     Object.entries(graph.layout ?? {}).filter(([id]) => kept.has(id)),
   );
 
-  return { ...graph, nodes, connectors, layout };
+  return forgetOutsidePositions({ ...graph, nodes, connectors, layout }, removed);
 }
 
 /**

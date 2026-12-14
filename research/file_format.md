@@ -11,6 +11,7 @@ A flow-graph is one JSON file.
 | `nodes`      | yes      | List of nodes, can be empty |
 | `connectors` | yes      | List of connectors, can be empty |
 | `layout`     | no       | Node positions, by node ID |
+| `outside`    | no       | Positions of outside nodes, see below |
 
 ## Node
 
@@ -52,11 +53,19 @@ A free end without a position is placed next to the other end.
 - A position is measured from the parent node. Moving a parent moves its contents.
 - Nodes without a position are placed automatically by the editor.
 
+## Outside nodes
+
+Inside a node, lines can lead to nodes elsewhere.
+Each such node is shown once, as a dotted box.
+The editor places it until you move it.
+`outside` then keeps the spot: `"outside": { "level_node_id": { "outside_node_id": { "x": 0, "y": 0 } } }`.
+
 ## Rules
 
 - IDs are not empty and are unique across nodes and connectors.
 - `parent`, `from` and `to` must name an existing node.
 - Layout entries must name an existing node or connector.
+- Both IDs of an `outside` entry must name a node.
 - A node cannot end up inside itself.
 - Unknown field names are errors. Extra information goes in `meta`.
 - `NaN` and `Infinity` are not allowed, because browsers cannot read them.

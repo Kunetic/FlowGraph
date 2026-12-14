@@ -4,6 +4,7 @@ import { findDropLevel, markDropLevel } from "./breadcrumb.js";
 import { resizeBox } from "./box_resize.js";
 import { findItem, moveNodes, resizeNode, setEnd } from "./graph_edits.js";
 import { moveNodesIntoNode } from "./nesting_edits.js";
+import { moveOutsideNode } from "./outside_positions.js";
 
 export class DragActions {
   #store;
@@ -29,6 +30,10 @@ export class DragActions {
       boxes.set(box.id, box);
     }
     this.#canvas.draw(this.#canvas.view.connectors, boxes);
+    // A stub is only moved, never dropped into anything.
+    if (this.#canvas.boxes.get(nodeId).side) {
+      return;
+    }
 
     const { level, target } = this.#findDropTarget(moved, clientX, clientY);
     markDropLevel(level);
@@ -38,6 +43,12 @@ export class DragActions {
   /** Put dragged nodes where they were dropped: on the path, into a node, or just moved. */
   keepMove(nodeId, position, clientX, clientY) {
     markDropLevel(undefined);
+    const box = this.#canvas.boxes.get(nodeId);
+    if (box?.side) {
+      const { viewId } = this.#canvas;
+      this.#store.apply(moveOutsideNode(this.#store.graph, viewId, box.nodeId, position));
+      return;
+    }
     if (findItem(this.#store.graph, nodeId) === undefined) {
       return;
     }

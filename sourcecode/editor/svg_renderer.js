@@ -75,8 +75,9 @@ function createNode(box) {
   const centerY = box.y + box.height / 2;
   group.append(rect);
 
-  // Stubs get no ID, so they cannot be selected or renamed.
+  // Stubs get no ID, so they cannot be selected or renamed. They can still be moved.
   if (box.side) {
+    group.setAttribute("data-stub", box.id);
     group.append(createText(box.label, centerX, centerY));
     return group;
   }

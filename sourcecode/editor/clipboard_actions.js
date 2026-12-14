@@ -1,9 +1,10 @@
-// Copy, paste and duplicate.
-// The browser's own copy and paste events are used, so the usual keys work on every system.
+// Copy, cut, paste and duplicate.
+// The browser's own clipboard events are used, so the usual keys work on every system.
 
 import { findClipCenter, pasteClip } from "./clip_paste.js";
 import { makeClip, parseClip } from "./clipboard.js";
 import { shapeConnectors } from "./connector_shapes.js";
+import { deleteItems } from "./graph_edits.js";
 
 const DUPLICATE_OFFSET = { x: 20, y: 20 };
 
@@ -27,9 +28,10 @@ export class ClipboardActions {
     this.#getFileName = getFileName;
   }
 
-  /** Start listening for copy and paste, and follow the mouse to know where to paste. */
+  /** Start listening for copy, cut and paste, and follow the mouse to know where to paste. */
   watch() {
     window.addEventListener("copy", (event) => this.#copy(event));
+    window.addEventListener("cut", (event) => this.#cut(event));
     window.addEventListener("paste", (event) => this.#paste(event));
     window.addEventListener("pointermove", (event) => {
       this.#mouse = { x: event.clientX, y: event.clientY };
@@ -43,15 +45,28 @@ export class ClipboardActions {
     }
   }
 
-  /** Put the selection on the clipboard. */
+  /** Put the selection on the clipboard. Says whether there was anything to put there. */
   #copy(event) {
     // In a text field, copying is about the text.
     if (isTyping() || this.#canvas.selectedIds.size === 0) {
-      return;
+      return false;
     }
 
     event.preventDefault();
     event.clipboardData.setData("text/plain", JSON.stringify(this.#makeClip(), null, 2));
+
+    return true;
+  }
+
+  /** Copy the selection, then remove it. Nothing is asked, as it can be pasted or undone. */
+  #cut(event) {
+    if (!this.#copy(event)) {
+      return;
+    }
+
+    const ids = [...this.#canvas.selectedIds];
+    this.#canvas.select([]);
+    this.#store.apply(deleteItems(this.#store.graph, ids));
   }
 
   /** Add what is on the clipboard, centered on the mouse. */
