@@ -8,6 +8,7 @@ import { FileMenu } from "./file_menu.js";
 import { fetchGraph, saveGraph } from "./graph_client.js";
 import { GraphStore } from "./graph_store.js";
 import { LabelEditor } from "./label_editor.js";
+import { watchPalette } from "./palette.js";
 import { watchPointer } from "./pointer_controls.js";
 import { TopBar } from "./top_bar.js";
 import { Viewport } from "./viewport.js";
@@ -26,6 +27,7 @@ async function startEditor() {
 
   const parts = createParts(report);
   connectMouse(parts);
+  connectPalette(parts);
   connectWindow(parts);
 
   // The bar is shown first, so the drawing knows how much room it has.
@@ -49,7 +51,7 @@ function createParts(report) {
   const labelEditor = new LabelEditor(element("label-editor"), (id, label) => {
     actions.rename(id, label);
   });
-  const actions = new CanvasActions(store, canvas, labelEditor);
+  const actions = new CanvasActions(store, canvas, labelEditor, viewport);
   const topBar = new TopBar({ fileName: element("file-name"), status: element("status") });
   const files = new FileActions(store, topBar, labelEditor);
   new FileMenu(element("menu-button"), element("menu"), {
@@ -69,6 +71,8 @@ function connectMouse({ viewport, canvas, actions, labelEditor }) {
     onSelect: (id) => actions.select(id),
     onDrag: (id, position) => actions.previewMove(id, position),
     onDrop: (id, position) => actions.keepMove(id, position),
+    onEndDrag: (id, end, x, y) => actions.previewEnd(id, end, x, y),
+    onEndDrop: (id, end, x, y) => actions.keepEnd(id, end, x, y),
     onCancel: () => actions.cancelDrag(),
     onDoubleClick: (id, isOnLabel) => actions.handleDoubleClick(id, isOnLabel),
     onOpen: (id) => actions.open(id),
@@ -78,6 +82,15 @@ function connectMouse({ viewport, canvas, actions, labelEditor }) {
       labelEditor.commit();
       viewport.zoom(clientX, clientY, factor);
     },
+  });
+}
+
+/** Let new nodes and lines be dragged onto the drawing. */
+function connectPalette({ actions, labelEditor }) {
+  element("palette").hidden = false;
+  watchPalette(element("palette"), element("canvas"), {
+    onStart: () => labelEditor.commit(),
+    onDrop: (kind, x, y) => actions.addFromPalette(kind, x, y),
   });
 }
 
@@ -102,8 +115,8 @@ function connectWindow(parts) {
   });
 }
 
-/** Ctrl+S saves, Ctrl+Z undoes and Home shows everything. */
-function handleShortcut(event, { canvas, store, files }) {
+/** Ctrl+S saves, Ctrl+Z undoes, Delete removes and Home shows everything. */
+function handleShortcut(event, { canvas, store, files, actions }) {
   const key = event.key.toLowerCase();
   const isCommand = (event.ctrlKey || event.metaKey) && !event.shiftKey;
 
@@ -116,6 +129,10 @@ function handleShortcut(event, { canvas, store, files }) {
   } else if (isCommand && key === "z" && !isTyping) {
     event.preventDefault();
     store.undo();
+  } else if ((key === "delete" || key === "backspace") && !isTyping) {
+    // Mac keyboards send Backspace for their delete key.
+    event.preventDefault();
+    actions.deleteSelected();
   } else if (key === "home" && !isTyping) {
     event.preventDefault();
     canvas.fit();

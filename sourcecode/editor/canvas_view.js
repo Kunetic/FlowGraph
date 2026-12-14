@@ -2,7 +2,7 @@
 
 import { drawPath } from "./breadcrumb.js";
 import { placeNodes } from "./node_placement.js";
-import { drawGraph, markSelected } from "./svg_renderer.js";
+import { drawGraph, markDropTarget, markSelected } from "./svg_renderer.js";
 import { buildView } from "./view_builder.js";
 
 export class CanvasView {
@@ -70,6 +70,18 @@ export class CanvasView {
   select(id) {
     this.#selectedId = id;
     markSelected(this.#svg, id);
+  }
+
+  /** Highlight where a dragged line end would attach. */
+  markDropTarget(boxId) {
+    markDropTarget(this.#svg, boxId);
+  }
+
+  /** Find the node or stub at a position on the drawing, if there is one. */
+  findBoxAt({ x, y }) {
+    return [...this.#boxes.values()].find((box) => !box.isFree
+      && x >= box.x && x <= box.x + box.width
+      && y >= box.y && y <= box.y + box.height);
   }
 
   /** Find the label of a node or connector on screen, as a position in the page. */

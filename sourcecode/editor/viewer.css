@@ -119,6 +119,73 @@ body {
   fill: transparent;
 }
 
+/* Line ends can be grabbed. They show when you point at or select the line. */
+.handle {
+  fill: transparent;
+  cursor: grab;
+}
+
+.connector:hover .handle,
+.selected .handle {
+  fill: #ffffff;
+  stroke: #1d6fd6;
+  stroke-width: 2;
+}
+
+.node.drop-target rect.box {
+  stroke: #1d6fd6;
+  stroke-width: 3;
+}
+
+/* The palette floats above the drawing and can be dragged by its title. */
+#palette {
+  position: fixed;
+  z-index: 1;
+  width: 140px;
+  background: #ffffff;
+  border: 1px solid #9aa5b1;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  user-select: none;
+  touch-action: none;
+}
+
+#palette[hidden] {
+  display: none;
+}
+
+#palette .title {
+  padding: 4px 10px;
+  font-weight: bold;
+  background: #d9e2ec;
+  border-radius: 5px 5px 0 0;
+  cursor: move;
+}
+
+#palette button {
+  display: block;
+  width: calc(100% - 16px);
+  margin: 8px;
+  padding: 8px;
+  font: inherit;
+  background: #eef2f7;
+  border: 1px solid #52606d;
+  border-radius: 6px;
+  cursor: grab;
+}
+
+/* The copy that follows the mouse while you drag from the palette. */
+.palette-ghost {
+  position: fixed;
+  z-index: 3;
+  padding: 8px 24px;
+  background: #eef2f7;
+  border: 1px dashed #52606d;
+  border-radius: 6px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 .open-button {
   cursor: pointer;
 }

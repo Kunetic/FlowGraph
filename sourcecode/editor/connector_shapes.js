@@ -9,7 +9,8 @@ const LOOP_SIZE = 30;
  *
  * @param {object[]} connectors The lines of the view.
  * @param {Map<string, object>} boxes The boxes from placeNodes().
- * @returns {{connector: object, path: string, labelX: number, labelY: number}[]}
+ * @returns {{connector: object, path: string, start: {x: number, y: number},
+ *     end: {x: number, y: number}, labelX: number, labelY: number}[]}
  */
 export function shapeConnectors(connectors, boxes) {
   const pairKey = (connector) => JSON.stringify([connector.from, connector.to].sort());
@@ -50,8 +51,13 @@ function shapeLine(from, to, shift) {
   const moveX = (-(end.y - start.y) / length) * shift;
   const moveY = ((end.x - start.x) / length) * shift;
 
+  const move = (point) => ({ x: point.x + moveX, y: point.y + moveY });
+  const [first, last] = [move(start), move(end)];
+
   return {
-    path: `M ${start.x + moveX} ${start.y + moveY} L ${end.x + moveX} ${end.y + moveY}`,
+    path: `M ${first.x} ${first.y} L ${last.x} ${last.y}`,
+    start: first,
+    end: last,
     labelX: (start.x + end.x) / 2 + moveX,
     labelY: (start.y + end.y) / 2 + moveY,
   };
@@ -67,6 +73,8 @@ function shapeLoop(box, index) {
   return {
     path: `M ${startX} ${box.y} C ${startX} ${box.y - size}, `
       + `${right + size} ${endY - size}, ${right} ${endY}`,
+    start: { x: startX, y: box.y },
+    end: { x: right, y: endY },
     labelX: right,
     labelY: box.y - size * 0.7,
   };

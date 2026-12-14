@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findItem, moveNode, setLabel } from "../sourcecode/editor/graph_edits.js";
+import {
+  addConnector, addNode, deleteItem, findItem, moveNode, setEnd, setLabel,
+} from "../sourcecode/editor/graph_edits.js";
 
 const makeGraph = () => ({
   version: 1,
@@ -56,4 +58,62 @@ test("setting the same label changes nothing", () => {
   assert.equal(setLabel(graph, "a", "A"), graph);
   assert.equal(setLabel(graph, "b", ""), graph);
   assert.equal(setLabel(graph, "missing", "x"), graph);
+});
+
+test("a new node gets a free ID, the current level and a position", () => {
+  const graph = makeGraph();
+  graph.nodes.push({ id: "n1" });
+
+  const added = addNode(graph, { parentId: "a", position: { x: 5, y: 6 }, viewPositions });
+
+  assert.equal(added.id, "n2");
+  assert.deepEqual(added.graph.nodes.at(-1), { id: "n2", parent: "a" });
+  assert.deepEqual(added.graph.layout.n2, { x: 5, y: 6 });
+});
+
+test("a new line can have a node at one end and be free at the other", () => {
+  const ends = { parentId: null, from: { nodeId: "a" }, to: { point: { x: 9, y: 8 } } };
+
+  const { graph, id } = addConnector(makeGraph(), ends);
+
+  assert.deepEqual(findItem(graph, id), { id, from: "a", parent: null });
+  assert.deepEqual(graph.layout[id], { to: { x: 9, y: 8 } });
+});
+
+test("attaching the last free end forgets the level and points", () => {
+  const ends = { parentId: "a", from: { nodeId: "a" }, to: { point: { x: 9, y: 8 } } };
+  const { graph, id } = addConnector(makeGraph(), ends);
+
+  const attached = setEnd(graph, id, "to", { nodeId: "b" }, "a");
+
+  assert.deepEqual(findItem(attached, id), { id, from: "a", to: "b" });
+  assert.equal(Object.hasOwn(attached.layout, id), false);
+});
+
+test("freeing one end keeps the other free end where it was shown", () => {
+  const graph = makeGraph();
+  delete graph.connectors[0].from;
+
+  const freed = setEnd(graph, "c", "to", { point: { x: 1, y: 1 } }, null, { from: { x: 7, y: 7 } });
+
+  assert.deepEqual(freed.layout.c, { from: { x: 7, y: 7 }, to: { x: 1, y: 1 } });
+});
+
+test("attaching an end where it already is changes nothing", () => {
+  const graph = makeGraph();
+
+  assert.equal(setEnd(graph, "c", "to", { nodeId: "b" }, null), graph);
+});
+
+test("deleting a node removes its contents and their lines", () => {
+  const graph = makeGraph();
+  graph.nodes.push({ id: "inner", parent: "a" }, { id: "deeper", parent: "inner" });
+  graph.connectors.push({ id: "d", from: "deeper", to: "b" }, { id: "e", from: "b", to: "b" });
+  graph.layout.d = {};
+
+  const result = deleteItem(graph, "a");
+
+  assert.deepEqual(result.nodes.map((node) => node.id), ["b"]);
+  assert.deepEqual(result.connectors.map((line) => line.id), ["e"]);
+  assert.deepEqual(result.layout, {});
 });

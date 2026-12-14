@@ -12,7 +12,8 @@ ARROW_VALUES = ("both", "none")
 
 TOP_FIELDS = ("version", "nodes", "connectors", "layout")
 NODE_FIELDS = ("id", "label", "meta", "parent")
-CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow")
+CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent")
+CONNECTOR_ENDS = ("from", "to")
 POSITION_FIELDS = ("x", "y", "z")
 
 
@@ -30,6 +31,7 @@ def find_graph_errors(graph: object) -> list[str]:
     # Check how the parts of the graph refer to each other.
     errors = _find_duplicate_ids(graph)
     errors += _find_missing_references(graph)
+    errors += _find_misplaced_parents(graph)
     errors += _find_parent_loops(graph)
 
     return errors
@@ -68,15 +70,46 @@ def _find_content_errors(graph: dict) -> list[str]:
     for number, node in enumerate(graph["nodes"], start=1):
         errors += _find_item_errors(f"Node {number}", node, NODE_FIELDS, ("id",))
 
-    # Every connector needs an ID and two ends.
+    # Every connector needs an ID. A missing "from" or "to" is a free end.
     for number, connector in enumerate(graph["connectors"], start=1):
-        name = f"Connector {number}"
-        errors += _find_item_errors(name, connector, CONNECTOR_FIELDS, ("id", "from", "to"))
+        errors += _find_connector_errors(f"Connector {number}", connector)
 
-    # Every position needs at least a flat location.
-    for node_id, position in graph.get("layout", {}).items():
-        name = f"The position of '{node_id}'"
-        errors += _find_item_errors(name, position, POSITION_FIELDS, ("x", "y"))
+    # A position belongs to a node, or to the free ends of a connector.
+    node_ids = [n.get("id") for n in graph["nodes"] if isinstance(n, dict)]
+    connector_ids = [c.get("id") for c in graph["connectors"] if isinstance(c, dict)]
+    for item_id, position in graph.get("layout", {}).items():
+        name = f"The position of '{item_id}'"
+        if item_id in connector_ids and item_id not in node_ids:
+            errors += _find_free_end_errors(name, position)
+        else:
+            errors += _find_item_errors(name, position, POSITION_FIELDS, ("x", "y"))
+
+    return errors
+
+
+def _find_connector_errors(name: str, connector: object) -> list[str]:
+    """Check the fields of one connector."""
+
+    # A "parent" of null is allowed here, it means the top level.
+    if isinstance(connector, dict) and connector.get("parent", "") is None:
+        connector = {key: value for key, value in connector.items() if key != "parent"}
+
+    return _find_item_errors(name, connector, CONNECTOR_FIELDS, ("id",))
+
+
+def _find_free_end_errors(name: str, entry: object) -> list[str]:
+    """Check the saved positions of a connector's free ends."""
+
+    if not isinstance(entry, dict):
+        return [f"{name} must be an object."]
+
+    errors = _find_unknown_fields(name, entry, CONNECTOR_ENDS)
+
+    # Each saved end is a point.
+    for end in CONNECTOR_ENDS:
+        if end in entry:
+            point_name = f"{name}, \"{end}\","
+            errors += _find_item_errors(point_name, entry[end], POSITION_FIELDS, ("x", "y"))
 
     return errors
 
@@ -121,19 +154,34 @@ def _find_duplicate_ids(graph: dict) -> list[str]:
 
 
 def _find_missing_references(graph: dict) -> list[str]:
-    """Report parents, connector ends and positions that point to no node."""
+    """Report parents, connector ends and positions that point to nothing."""
 
     # Collect every place where the graph points to a node.
-    references = [(f"The parent of '{node['id']}'", node["parent"])
-                  for node in graph["nodes"] if "parent" in node]
+    references = [(f"The parent of '{item['id']}'", item["parent"])
+                  for item in graph["nodes"] + graph["connectors"]
+                  if item.get("parent") is not None]
     references += [(f"\"{end}\" of '{connector['id']}'", connector[end])
-                   for connector in graph["connectors"] for end in ("from", "to")]
-    references += [("The layout", node_id) for node_id in graph.get("layout", {})]
+                   for connector in graph["connectors"]
+                   for end in CONNECTOR_ENDS if end in connector]
 
     node_ids = {node["id"] for node in graph["nodes"]}
+    errors = [f"{source} points to '{target}', which is not a node."
+              for source, target in references if target not in node_ids]
 
-    return [f"{source} points to '{target}', which is not a node."
-            for source, target in references if target not in node_ids]
+    # The layout may also name connectors.
+    known_ids = node_ids | {connector["id"] for connector in graph["connectors"]}
+    errors += [f"The layout points to '{item_id}', which is not a node or connector."
+               for item_id in graph.get("layout", {}) if item_id not in known_ids]
+
+    return errors
+
+
+def _find_misplaced_parents(graph: dict) -> list[str]:
+    """Report connectors that name a level although both ends are attached."""
+
+    return [f"Connector '{connector['id']}' can only have a \"parent\" if an end is free."
+            for connector in graph["connectors"]
+            if "parent" in connector and all(end in connector for end in CONNECTOR_ENDS)]
 
 
 def _find_parent_loops(graph: dict) -> list[str]:

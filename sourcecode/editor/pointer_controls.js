@@ -12,6 +12,7 @@ const PIXELS_PER_LINE = 33;
  *     getBoxes() gives the boxes on screen, getScale() the zoom level,
  *     onSelect(id) takes null for empty space,
  *     onDrag(id, position) shows a move, onDrop(id, position) keeps it,
+ *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
  *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
  *     and onZoom(clientX, clientY, factor) zooms.
@@ -53,6 +54,12 @@ function handlePress(event, actions) {
   }
   actions.onSelect(id);
 
+  const end = event.target.closest("[data-end]")?.getAttribute("data-end");
+  if (end !== undefined) {
+    followEndDrag(event, id, end, actions);
+    return;
+  }
+
   // Nodes are dragged. Empty space, lines and stubs move the view.
   const box = actions.getBoxes().get(id);
   if (box === undefined) {
@@ -72,6 +79,15 @@ function followNodeDrag(start, box, actions) {
   followDrag(start, {
     move: (event) => actions.onDrag(box.id, positionFor(event)),
     drop: (event) => actions.onDrop(box.id, positionFor(event)),
+    cancel: () => actions.onCancel(),
+  });
+}
+
+/** Move one end of a line along with the mouse. */
+function followEndDrag(start, id, end, actions) {
+  followDrag(start, {
+    move: (event) => actions.onEndDrag(id, end, event.clientX, event.clientY),
+    drop: (event) => actions.onEndDrop(id, end, event.clientX, event.clientY),
     cancel: () => actions.onCancel(),
   });
 }

@@ -6,6 +6,7 @@ const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const LABEL_LIFT = 9;
 const BUTTON_WIDTH = 18;
 const BUTTON_HEIGHT = 16;
+const HANDLE_RADIUS = 6;
 
 /**
  * Fill an SVG element with one view of the graph.
@@ -20,7 +21,9 @@ export function drawGraph(svg, connectors, boxes, { selectedId }) {
 
   // Lines go on top of the boxes so they stay visible.
   for (const box of boxes.values()) {
-    svg.append(createNode(box));
+    if (!box.isFree) {
+      svg.append(createNode(box));
+    }
   }
   for (const shape of shapeConnectors(connectors, boxes)) {
     svg.append(createConnector(shape));
@@ -51,10 +54,22 @@ function createArrowHead() {
   return marker;
 }
 
+/**
+ * Highlight the node a dragged line end would attach to.
+ *
+ * @param {SVGSVGElement} svg The drawing.
+ * @param {?string} boxId The node or stub under the mouse, or null.
+ */
+export function markDropTarget(svg, boxId) {
+  for (const element of svg.querySelectorAll("[data-box]")) {
+    element.classList.toggle("drop-target", element.getAttribute("data-box") === boxId);
+  }
+}
+
 /** Make a box with its label. A container also gets a button to open it. */
 function createNode(box) {
   const kind = box.side ? "node stub" : box.isContainer ? "node container" : "node";
-  const group = createElement("g", { class: kind });
+  const group = createElement("g", { class: kind, "data-box": box.id });
   const rect = createElement("rect", {
     class: "box", x: box.x, y: box.y, width: box.width, height: box.height, rx: 6,
   });
@@ -102,7 +117,7 @@ function createOpenButton(box) {
 }
 
 /** Make a line with its arrow tips and optional label. */
-function createConnector({ connector, path, labelX, labelY }) {
+function createConnector({ connector, path, start, end, labelX, labelY }) {
   const group = createElement("g", { class: "connector", "data-id": connector.id });
   const line = createElement("path", { d: path, class: "line" });
   // A wide invisible copy of the line makes it easier to click.
@@ -119,8 +134,16 @@ function createConnector({ connector, path, labelX, labelY }) {
 
   // The label sits just above the line, so it does not cover short lines.
   group.append(clickArea, line, createLabel(connector.label ?? "", labelX, labelY - LABEL_LIFT));
+  group.append(createHandle("from", start), createHandle("to", end));
 
   return group;
+}
+
+/** Make the dot at a line end that you can drag. */
+function createHandle(endName, point) {
+  return createElement("circle", {
+    class: "handle", "data-end": endName, cx: point.x, cy: point.y, r: HANDLE_RADIUS,
+  });
 }
 
 /** Make a piece of text. textContent keeps labels from being read as markup. */

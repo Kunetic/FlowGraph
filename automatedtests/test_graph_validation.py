@@ -55,10 +55,40 @@ class GraphValidationTest(unittest.TestCase):
         self.assert_error("parnet")
 
     def test_missing_field(self) -> None:
-        """A connector without an end is reported."""
+        """A connector without an ID is reported."""
+
+        del self.graph["connectors"][0]["id"]
+        self.assert_error("missing \"id\"")
+
+    def test_free_ends_are_allowed(self) -> None:
+        """A line may have loose ends, with or without saved positions."""
 
         del self.graph["connectors"][0]["to"]
-        self.assert_error("missing \"to\"")
+        self.graph["connectors"][0]["parent"] = None
+        del self.graph["connectors"][1]["from"]
+        self.graph["connectors"][1]["parent"] = "server"
+        self.graph["layout"]["c2"] = {"from": {"x": 1, "y": 2}}
+
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+    def test_bad_free_end_position(self) -> None:
+        """A loose end needs a proper point."""
+
+        self.graph["layout"]["c1"] = {"to": {"x": 1}}
+        self.assert_error("missing \"y\"")
+
+    def test_parent_on_attached_connector(self) -> None:
+        """A line with both ends attached has no level of its own."""
+
+        self.graph["connectors"][0]["parent"] = "server"
+        self.assert_error("parent")
+
+    def test_missing_connector_parent(self) -> None:
+        """A level that does not exist is reported."""
+
+        del self.graph["connectors"][0]["to"]
+        self.graph["connectors"][0]["parent"] = "ghost"
+        self.assert_error("ghost")
 
     def test_wrong_value_type(self) -> None:
         """A number used as an ID is reported instead of crashing."""

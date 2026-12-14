@@ -2,6 +2,7 @@
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
 // Stubs for outside nodes stand to the left and right of everything else.
+// The free end of a line is a box without size.
 
 const BOX_WIDTH = 120;
 const BOX_HEIGHT = 48;
@@ -9,20 +10,52 @@ const LETTER_WIDTH = 8;
 const PADDING = 16;
 const GAP = 60;
 const STUB_GAP = 100;
+const FREE_LINE_LENGTH = 100;
 
 /**
- * Give every node and stub in a view a box on the drawing.
+ * Give every node, stub and free line end in a view a box on the drawing.
  *
- * @param {{nodes: object[], stubs: object[]}} view The result of buildView().
- * @param {object} layout Saved positions by node ID.
+ * @param {{nodes: object[], stubs: object[], freeEnds: object[], connectors: object[]}} view
+ *     The result of buildView().
+ * @param {object} layout Saved positions by node or connector ID.
  * @returns {Map<string, {id: string, x: number, y: number, width: number, height: number,
- *     label: string, isContainer?: boolean, side?: string}>} A box per ID, in pixels.
+ *     label: string, isContainer?: boolean, side?: string, isFree?: boolean}>}
+ *     A box per ID, in pixels.
  */
 export function placeNodes(view, layout) {
   const nodeBoxes = placeViewNodes(view.nodes, layout);
   const stubBoxes = placeStubs(view.stubs, nodeBoxes);
 
-  return new Map([...nodeBoxes, ...stubBoxes].map((box) => [box.id, box]));
+  const boxes = new Map([...nodeBoxes, ...stubBoxes].map((box) => [box.id, box]));
+  placeFreeEnds(view, layout, boxes);
+
+  return boxes;
+}
+
+/** Add a box for each free line end, at its saved position or next to the other end. */
+function placeFreeEnds(view, layout, boxes) {
+  const connectors = new Map(view.connectors.map((connector) => [connector.id, connector]));
+
+  view.freeEnds.forEach((freeEnd, index) => {
+    const { id, connectorId, end } = freeEnd;
+    const saved = Object.hasOwn(layout, connectorId) ? layout[connectorId][end] : undefined;
+    const other = boxes.get(connectors.get(connectorId)[end === "to" ? "from" : "to"]);
+    const point = saved ?? besideBox(other, end, index);
+
+    boxes.set(id, { id, x: point.x, y: point.y, width: 0, height: 0, label: "", isFree: true });
+  });
+}
+
+/** Choose a spot for a free end that has no saved position. */
+function besideBox(other, end, index) {
+  // Both ends are free, so spread such lines out underneath each other.
+  if (other === undefined) {
+    return { x: end === "from" ? 0 : FREE_LINE_LENGTH, y: index * PADDING };
+  }
+
+  const x = end === "to" ? other.x + other.width + FREE_LINE_LENGTH : other.x - FREE_LINE_LENGTH;
+
+  return { x, y: other.y + other.height / 2 };
 }
 
 /** Put saved nodes where they belong, and the others in a row underneath. */
@@ -48,9 +81,10 @@ function placeViewNodes(nodes, layout) {
 
 /** Stack the stubs in a column on their own side of the nodes. */
 function placeStubs(stubs, nodeBoxes) {
-  const left = Math.min(...nodeBoxes.map((box) => box.x));
-  const right = Math.max(...nodeBoxes.map((box) => box.x + box.width));
-  const top = Math.min(...nodeBoxes.map((box) => box.y));
+  const isEmpty = nodeBoxes.length === 0;
+  const left = isEmpty ? 0 : Math.min(...nodeBoxes.map((box) => box.x));
+  const right = isEmpty ? 0 : Math.max(...nodeBoxes.map((box) => box.x + box.width));
+  const top = isEmpty ? 0 : Math.min(...nodeBoxes.map((box) => box.y));
 
   // Each side fills up from the top.
   const nextTop = { left: top, right: top };

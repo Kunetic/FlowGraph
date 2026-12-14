@@ -1,20 +1,22 @@
 // Decides what is shown when you look inside one node, or at the top level.
 // Only the direct children of the open node are shown.
 // Lines are moved to the boxes you can see, and lines that leave the view end at a stub.
+// A line with a free end is only shown on the level it belongs to.
 
 /**
  * Build the contents of one view.
  *
  * @param {object} graph A graph that passed the server's checks.
  * @param {?string} openId The node to look inside, or null for the top level.
- * @returns {{nodes: object[], stubs: object[], connectors: object[], path: object[]}}
+ * @returns {{nodes: object[], stubs: object[], freeEnds: object[], connectors: object[],
+ *     path: object[]}}
  */
 export function buildView(graph, openId) {
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
   const containerIds = new Set(graph.nodes.map((node) => node.parent));
 
-  // A node with nothing inside cannot be opened, so fall back to the top level.
-  const viewId = openId !== null && containerIds.has(openId) ? openId : null;
+  // Fall back to the top level if the node no longer exists.
+  const viewId = openId !== null && nodesById.has(openId) ? openId : null;
 
   const nodes = graph.nodes
     .filter((node) => (node.parent ?? null) === viewId)
@@ -24,35 +26,59 @@ export function buildView(graph, openId) {
       isContainer: containerIds.has(node.id),
     }));
 
-  const { connectors, stubs } = routeConnectors(graph.connectors, viewId, nodesById);
+  const routes = routeConnectors(graph.connectors, viewId, nodesById);
 
-  return { nodes, stubs, connectors, path: findPath(viewId, nodesById) };
+  return { nodes, ...routes, path: findPath(viewId, nodesById) };
 }
 
-/** Choose the lines of a view, and add stubs for the ones that leave it. */
+/** Choose the lines of a view, and add stubs and free ends for them. */
 function routeConnectors(connectors, viewId, nodesById) {
   const routed = [];
   const stubs = new Map();
+  const freeEnds = [];
 
   for (const connector of connectors) {
-    const from = findVisibleId(connector.from, viewId, nodesById);
-    const to = findVisibleId(connector.to, viewId, nodesById);
-
-    // Skip lines that are elsewhere, or hidden inside one closed box.
-    const isElsewhere = from === null && to === null;
-    const isHidden = from === to && !(connector.from === from && connector.to === to);
-    if (isElsewhere || isHidden) {
+    if (connector.from === undefined || connector.to === undefined) {
+      if (findHomeId(connector, nodesById) !== viewId) {
+        continue;
+      }
+    } else if (isOutOfSight(connector, viewId, nodesById)) {
       continue;
     }
 
-    routed.push({
-      ...connector,
-      from: from ?? addStub(stubs, "left", connector.from, nodesById),
-      to: to ?? addStub(stubs, "right", connector.to, nodesById),
-    });
+    // Give each end something on screen to attach to.
+    const place = (end, side) => {
+      const nodeId = connector[end];
+      if (nodeId === undefined) {
+        const id = JSON.stringify(["free", end, connector.id]);
+        freeEnds.push({ id, connectorId: connector.id, end });
+        return id;
+      }
+      return findVisibleId(nodeId, viewId, nodesById) ?? addStub(stubs, side, nodeId, nodesById);
+    };
+    routed.push({ ...connector, from: place("from", "left"), to: place("to", "right") });
   }
 
-  return { connectors: routed, stubs: [...stubs.values()] };
+  return { connectors: routed, stubs: [...stubs.values()], freeEnds };
+}
+
+/** The level a line with a free end is shown on. Null is the top level. */
+function findHomeId(connector, nodesById) {
+  if (connector.parent !== undefined) {
+    return connector.parent;
+  }
+
+  return nodesById.get(connector.from ?? connector.to)?.parent ?? null;
+}
+
+/** True for a line that is elsewhere, or hidden inside one closed box. */
+function isOutOfSight(connector, viewId, nodesById) {
+  const from = findVisibleId(connector.from, viewId, nodesById);
+  const to = findVisibleId(connector.to, viewId, nodesById);
+  const isElsewhere = from === null && to === null;
+  const isHidden = from === to && !(connector.from === from && connector.to === to);
+
+  return isElsewhere || isHidden;
 }
 
 /** Find the box in this view that is, or holds, a node. Gives null if there is none. */
@@ -70,7 +96,7 @@ function findVisibleId(nodeId, viewId, nodesById) {
 /** Make sure there is a stub for an outside node, and give back its ID. */
 function addStub(stubs, side, nodeId, nodesById) {
   const id = JSON.stringify(["stub", side, nodeId]);
-  stubs.set(id, { id, side, label: nameNode(nodesById.get(nodeId)) });
+  stubs.set(id, { id, side, nodeId, label: nameNode(nodesById.get(nodeId)) });
 
   return id;
 }

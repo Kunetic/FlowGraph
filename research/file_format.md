@@ -26,15 +26,24 @@ A flow-graph is one JSON file.
 | Field   | Required | Contents                                          |
 |---------|----------|---------------------------------------------------|
 | `id`    | yes      | Text                                              |
-| `from`  | yes      | Node ID                                           |
-| `to`    | yes      | Node ID                                           |
+| `from`  | no       | Node ID. Leave out for a free end.                |
+| `to`    | no       | Node ID. Leave out for a free end.                |
 | `label` | no       | Text                                              |
 | `meta`  | no       | Object                                            |
 | `arrow` | no       | `"both"` or `"none"`. Without it, points to `to`. |
+| `parent`| no       | Only for lines with a free end, see below.        |
+
+### Free ends
+
+A line with a free end is shown on one level only.
+`parent` names that level: a node ID, or `null` for the top level.
+Without `parent`, it is the level of the attached node, or the top level if both ends are free.
 
 ## Layout
 
-Each entry is `"node_id": { "x": 0, "y": 0 }`.
+Each node entry is `"node_id": { "x": 0, "y": 0 }`.
+A connector entry holds its free ends: `"connector_id": { "to": { "x": 0, "y": 0 } }`.
+A free end without a position is placed next to the other end.
 `z` is optional and meant for 3D.
 
 - `x` and `y` mark the top left corner of a node's box. `x` goes right and `y` goes down.
@@ -44,7 +53,8 @@ Each entry is `"node_id": { "x": 0, "y": 0 }`.
 ## Rules
 
 - IDs are not empty and are unique across nodes and connectors.
-- `parent`, `from`, `to` and layout entries must name an existing node.
+- `parent`, `from` and `to` must name an existing node.
+- Layout entries must name an existing node or connector.
 - A node cannot end up inside itself.
 - Unknown field names are errors. Extra information goes in `meta`.
 - `NaN` and `Infinity` are not allowed, because browsers cannot read them.
