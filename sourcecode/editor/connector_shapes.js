@@ -3,6 +3,24 @@
 const PARALLEL_SPACING = 18;
 const LOOP_SIZE = 30;
 
+/** Length of an arrow tip. The line stops this far short of an end that has one. */
+export const ARROW_LENGTH = 10;
+
+/**
+ * Check whether a connector has an arrow tip at one of its ends.
+ *
+ * @param {{arrow?: string}} connector
+ * @param {"from"|"to"} end
+ * @returns {boolean}
+ */
+export function hasArrow(connector, end) {
+  if (connector.arrow === "none") {
+    return false;
+  }
+
+  return end === "to" || connector.arrow === "both";
+}
+
 /**
  * Give every connector an SVG path and a spot for its label.
  * Connectors between the same two nodes are spread out so none of them hides another.
@@ -11,6 +29,7 @@ const LOOP_SIZE = 30;
  * @param {Map<string, object>} boxes The boxes from placeNodes().
  * @returns {{connector: object, path: string, start: {x: number, y: number},
  *     end: {x: number, y: number}, labelX: number, labelY: number}[]}
+ *     start and end are where the line touches its boxes, including any arrow tip.
  */
 export function shapeConnectors(connectors, boxes) {
   const pairKey = (connector) => JSON.stringify([connector.from, connector.to].sort());
@@ -30,68 +49,92 @@ export function shapeConnectors(connectors, boxes) {
 
     const from = boxes.get(connector.from);
     if (connector.from === connector.to) {
-      return { connector, ...shapeLoop(from, index) };
+      return { connector, ...shapeLoop(connector, from, index) };
     }
 
     // Both directions must shift the same way, or opposite lines would overlap.
     const direction = connector.from < connector.to ? 1 : -1;
     const shift = (index - (totals.get(key) - 1) / 2) * PARALLEL_SPACING * direction;
 
-    return { connector, ...shapeLine(from, boxes.get(connector.to), shift) };
+    return { connector, ...shapeLine(connector, from, boxes.get(connector.to), shift) };
   });
 
   return shapes;
 }
 
 /** Draw a straight line between the edges of two boxes, moved sideways by shift. */
-function shapeLine(from, to, shift) {
-  const start = findEdgePoint(from, findCenter(to));
-  const end = findEdgePoint(to, findCenter(from));
-  const length = Math.hypot(end.x - start.x, end.y - start.y) || 1;
-  const moveX = (-(end.y - start.y) / length) * shift;
-  const moveY = ((end.x - start.x) / length) * shift;
+function shapeLine(connector, from, to, shift) {
+  const fromCenter = findCenter(from);
+  const toCenter = findCenter(to);
+  const length = Math.hypot(toCenter.x - fromCenter.x, toCenter.y - fromCenter.y) || 1;
+  const moveX = (-(toCenter.y - fromCenter.y) / length) * shift;
+  const moveY = ((toCenter.x - fromCenter.x) / length) * shift;
 
+  // Move the line sideways first, then cut it off where it meets the boxes.
   const move = (point) => ({ x: point.x + moveX, y: point.y + moveY });
-  const [first, last] = [move(start), move(end)];
+  const start = findEdgePoint(from, move(fromCenter), move(toCenter));
+  const end = findEdgePoint(to, move(toCenter), move(fromCenter));
+
+  const first = hasArrow(connector, "from") ? stopShort(start, end) : start;
+  const last = hasArrow(connector, "to") ? stopShort(end, start) : end;
 
   return {
     path: `M ${first.x} ${first.y} L ${last.x} ${last.y}`,
-    start: first,
-    end: last,
-    labelX: (start.x + end.x) / 2 + moveX,
-    labelY: (start.y + end.y) / 2 + moveY,
+    start,
+    end,
+    labelX: (start.x + end.x) / 2,
+    labelY: (start.y + end.y) / 2,
   };
 }
 
 /** Draw a loop on the top edge for a node that connects to itself. */
-function shapeLoop(box, index) {
+function shapeLoop(connector, box, index) {
   const size = LOOP_SIZE + index * PARALLEL_SPACING;
   const right = box.x + box.width;
-  const startX = right - size;
-  const endY = box.y + size / 2;
+  const start = { x: right - size, y: box.y };
+  const end = { x: right, y: box.y + size / 2 };
+  const startControl = { x: start.x, y: box.y - size };
+  const endControl = { x: right + size, y: end.y - size };
+
+  const first = hasArrow(connector, "from") ? stopShort(start, startControl) : start;
+  const last = hasArrow(connector, "to") ? stopShort(end, endControl) : end;
 
   return {
-    path: `M ${startX} ${box.y} C ${startX} ${box.y - size}, `
-      + `${right + size} ${endY - size}, ${right} ${endY}`,
-    start: { x: startX, y: box.y },
-    end: { x: right, y: endY },
+    path: `M ${first.x} ${first.y} C ${startControl.x} ${startControl.y}, `
+      + `${endControl.x} ${endControl.y}, ${last.x} ${last.y}`,
+    start,
+    end,
     labelX: right,
     labelY: box.y - size * 0.7,
   };
 }
 
-/** Find where the line from a box's center toward a target crosses its edge. */
-function findEdgePoint(box, target) {
-  const center = findCenter(box);
-  const dx = target.x - center.x;
-  const dy = target.y - center.y;
+/** Pull a line's end back far enough to make room for the arrow tip. */
+function stopShort(point, toward) {
+  const length = Math.hypot(toward.x - point.x, toward.y - point.y) || 1;
+  // A very short line keeps a little length, so the arrow still knows where to point.
+  const share = Math.min(ARROW_LENGTH / length, 0.45);
 
-  // Shrink the line until it just reaches the nearest edge.
-  const scaleX = dx === 0 ? Infinity : box.width / 2 / Math.abs(dx);
-  const scaleY = dy === 0 ? Infinity : box.height / 2 / Math.abs(dy);
+  return {
+    x: point.x + (toward.x - point.x) * share,
+    y: point.y + (toward.y - point.y) * share,
+  };
+}
+
+/** Find where a line from inside a box toward a target crosses the box's edge. */
+function findEdgePoint(box, origin, target) {
+  // With many lines, the sideways shift can be wider than the box.
+  const x = Math.min(box.x + box.width, Math.max(box.x, origin.x));
+  const y = Math.min(box.y + box.height, Math.max(box.y, origin.y));
+  const dx = target.x - x;
+  const dy = target.y - y;
+
+  // How far along the line each pair of edges is reached.
+  const scaleX = dx === 0 ? Infinity : ((dx > 0 ? box.x + box.width : box.x) - x) / dx;
+  const scaleY = dy === 0 ? Infinity : ((dy > 0 ? box.y + box.height : box.y) - y) / dy;
   const scale = Math.min(scaleX, scaleY, 1);
 
-  return { x: center.x + dx * scale, y: center.y + dy * scale };
+  return { x: x + dx * scale, y: y + dy * scale };
 }
 
 /** Find the middle of a box. */

@@ -1,6 +1,6 @@
 // Draws the graph as SVG: boxes for nodes, then lines with arrows and labels.
 
-import { shapeConnectors } from "./connector_shapes.js";
+import { ARROW_LENGTH, hasArrow, shapeConnectors } from "./connector_shapes.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const LABEL_LIFT = 9;
@@ -42,8 +42,9 @@ export function markSelected(svg, selectedId) {
 /** Make the arrow tip that the lines share. */
 function createArrowHead() {
   const marker = createElement("marker", {
-    id: "arrow", viewBox: "0 0 10 10", refX: 10, refY: 5,
-    markerWidth: 10, markerHeight: 10, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse",
+    // The line ends at the base of the triangle, so the tip stays sharp.
+    id: "arrow", viewBox: "0 0 10 10", refX: 0, refY: 5,
+    markerWidth: ARROW_LENGTH, markerHeight: ARROW_LENGTH, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse",
   });
   marker.append(createElement("path", { d: "M 0 0 L 10 5 L 0 10 z" }));
 
@@ -143,13 +144,11 @@ function createConnector({ connector, path, start, end, labelX, labelY }) {
   const line = createElement("path", { d: path, class: "line" });
   // A wide invisible copy of the line makes it easier to click.
   const clickArea = createElement("path", { d: path, class: "hit" });
-  const arrow = connector.arrow ?? "forward";
 
-  // Without an arrow setting, the tip is at the "to" end only.
-  if (arrow !== "none") {
+  if (hasArrow(connector, "to")) {
     line.setAttribute("marker-end", "url(#arrow)");
   }
-  if (arrow === "both") {
+  if (hasArrow(connector, "from")) {
     line.setAttribute("marker-start", "url(#arrow)");
   }
 
