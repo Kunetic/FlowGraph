@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { layoutNodes } from "../sourcecode/editor/auto_layout.js";
 import { scoreCrossing, scoreThroughNode } from "../sourcecode/editor/layout_cost.js";
+import { findCorner } from "../sourcecode/editor/layout_rings.js";
 
 /** Make boxes of the usual size with these IDs. */
 const makeBoxes = (...ids) => ids.map((id) => ({ id, width: 120, height: 48 }));
@@ -43,14 +44,14 @@ function assertForward(centers, lines) {
 
 /** Check that lines neither cross nor run through a node. */
 function assertClear(centers, pairs) {
-  const lines = pairs.map((line) => [centers.get(line.from), centers.get(line.to)]);
+  const lines = pairs.map((line) => ({ from: centers.get(line.from), to: centers.get(line.to) }));
 
-  lines.forEach(([from, to], index) => {
+  lines.forEach(({ from, to }, index) => {
     for (const node of centers.values()) {
       assert.ok(node === from || node === to || !scoreThroughNode(from, to, node), "through");
     }
     for (const other of lines.slice(index + 1)) {
-      assert.ok(!scoreCrossing([from, to], other), "crossing");
+      assert.ok(!scoreCrossing({ from, to }, other), "crossing");
     }
   });
 }
@@ -128,4 +129,24 @@ test("the same graph gives the same result", () => {
   const lines = makeLines("ab", "ac", "cd");
 
   assert.deepEqual(layoutNodes(boxes, lines), layoutNodes(boxes, lines));
+});
+
+test("a way in stands on top, above an even diamond with open angles", () => {
+  const boxes = makeBoxes("start", "tests", "server", "editor", "data", "you");
+  const lines = [
+    ...makeLines(["start", "server"], ["tests", "server"], ["tests", "editor"],
+      ["you", "editor"], ["you", "data"]),
+    { from: "editor", to: "server", arrow: "both" },
+    { from: "server", to: "data", arrow: "both" },
+  ];
+  const centers = findCenters(boxes, lines);
+  const ring = ["server", "editor", "you", "data"].map((id) => centers.get(id));
+  const corners = ring.map((node, index) => (
+    findCorner(ring.at(index - 1), node, ring[(index + 1) % 4])
+  ));
+
+  assert.ok(centers.get("start").y < centers.get("server").y, "the way in is not above");
+  assert.ok(corners.every((corner) => Math.abs(corner - 90) < 10), `corners ${corners}`);
+  assert.ok(findCorner(centers.get("editor"), centers.get("tests"), centers.get("server")) > 45);
+  assertClear(centers, lines);
 });

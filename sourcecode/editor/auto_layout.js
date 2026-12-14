@@ -3,11 +3,16 @@
 // and the groups are then packed together. The same graph always gives the same result.
 
 import { placeInColumns } from "./layout_columns.js";
-import { improvePlaces, scorePlaces } from "./layout_search.js";
+import { findRingStarts, improvePlaces, scorePlaces } from "./layout_search.js";
 
 const GROUP_GAP = 140;
 // The shape to aim for when packing groups, as width over height.
 const SHAPE = 1.8;
+// How many shapes of the largest loop to try starting from. Fewer for a large group,
+// where each try takes longer.
+const RING_STARTS = 12;
+const LARGE_GROUP = 8;
+const FEW_RING_STARTS = 2;
 
 /**
  * Choose a position for every node.
@@ -50,26 +55,58 @@ function findGroups(boxes, links) {
     .map((ids) => boxes.filter((box) => ids.has(box.id)));
 }
 
-/** Arrange one group. It is tried flowing right and flowing down, and the neater one wins. */
+/**
+ * Arrange one group. Moving one node at a time can get stuck, so it is tried from several
+ * starts: flowing right, flowing down and with its largest loop set out. The neatest wins.
+ */
 function arrangeGroup(boxes, links) {
   const ids = new Set(boxes.map((box) => box.id));
   const own = links.filter((link) => ids.has(link.from));
   const columns = placeInColumns(boxes, own.map(({ from, to }) => [from, to]));
+  const right = () => makeNodes(boxes, columns, own);
+  // Turned on its side, columns become rows.
+  const down = () => makeNodes(boxes, turn(columns), own);
 
-  const tries = [false, true].map((isDown) => {
-    const nodes = boxes.map((box) => {
-      const { x, y } = columns.get(box.id);
-      // Turned on its side, columns become rows.
-      const center = isDown ? { x: y * 1.6, y: x / 1.6 } : { x, y };
-      return { id: box.id, width: box.width, height: box.height, ...center };
-    });
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    const lines = own.map((link) => ({ ...link, from: byId.get(link.from), to: byId.get(link.to) }));
+  const starts = [right(), down()];
+  const count = boxes.length > LARGE_GROUP ? FEW_RING_STARTS : RING_STARTS;
+  for (let number = 0; number < count; number += 1) {
+    const group = right();
+    const move = findRingStarts(group.nodes, group.lines, count)[number];
+    if (move !== undefined) {
+      move.forEach(([node, spot]) => Object.assign(node, spot));
+      starts.push(group);
+    }
+  }
+
+  const tries = starts.map(({ nodes, lines }) => {
     improvePlaces(nodes, lines);
     return { nodes, score: scorePlaces(nodes, lines) };
   });
 
   return tries.sort((a, b) => a.score - b.score)[0].nodes;
+}
+
+/** Make movable nodes and the lines between them, at the places given. */
+function makeNodes(boxes, places, links) {
+  const nodes = boxes.map((box) => (
+    { id: box.id, width: box.width, height: box.height, ...places.get(box.id) }
+  ));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  // A node with a single line, leading into the graph, is a way in.
+  const countLines = (id) => links.filter((link) => link.from === id || link.to === id).length;
+  const lines = links.map((link) => ({
+    from: byId.get(link.from),
+    to: byId.get(link.to),
+    isOneWay: link.isOneWay,
+    isEntry: link.isOneWay && countLines(link.from) === 1,
+  }));
+
+  return { nodes, lines };
+}
+
+/** Swap the direction of the columns, so that they are rows. */
+function turn(places) {
+  return new Map([...places].map(([id, { x, y }]) => [id, { x: y * 1.6, y: x / 1.6 }]));
 }
 
 /** Put the groups in rows, the largest first, and give back top left corners. */
