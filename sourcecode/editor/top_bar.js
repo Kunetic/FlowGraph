@@ -10,6 +10,11 @@ export class TopBar {
     this.#elements = elements;
   }
 
+  /** The name of the open file. */
+  get fileName() {
+    return this.#name;
+  }
+
   /** Show which file is open. */
   setFileName(name) {
     this.#name = name;

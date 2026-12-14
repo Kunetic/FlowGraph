@@ -3,6 +3,7 @@
 
 import { CanvasActions } from "./canvas_actions.js";
 import { CanvasView } from "./canvas_view.js";
+import { ClipboardActions } from "./clipboard_actions.js";
 import { DragActions } from "./drag_actions.js";
 import { FileActions } from "./file_actions.js";
 import { FileMenu } from "./file_menu.js";
@@ -65,8 +66,12 @@ function createParts(report) {
 
   const drags = new DragActions(store, canvas, viewport);
   const menus = new SelectionActions(store, canvas, actions);
+  const clipboard = new ClipboardActions(store, canvas, viewport, () => topBar.fileName);
+  clipboard.watch();
 
-  return { viewport, canvas, store, labelEditor, actions, drags, menus, topBar, files };
+  return {
+    viewport, canvas, store, labelEditor, actions, drags, menus, clipboard, topBar, files,
+  };
 }
 
 /** Hook up selecting, dragging, panning and zooming. */
@@ -130,8 +135,8 @@ function connectWindow(parts) {
   });
 }
 
-/** Ctrl+S saves, Ctrl+Z undoes, Ctrl+A selects all, Delete removes and Home fits. */
-function handleShortcut(event, { canvas, store, files, actions }) {
+/** Keys for save, undo, select all, duplicate, delete and fit. Copy and paste are elsewhere. */
+function handleShortcut(event, { canvas, store, files, actions, clipboard }) {
   const key = event.key.toLowerCase();
   const isCommand = (event.ctrlKey || event.metaKey) && !event.shiftKey;
 
@@ -144,6 +149,12 @@ function handleShortcut(event, { canvas, store, files, actions }) {
   } else if (isCommand && key === "z" && !isTyping) {
     event.preventDefault();
     store.undo();
+  } else if (isCommand && key === "d") {
+    // Always stopped, because the browser would open its bookmark box.
+    event.preventDefault();
+    if (!isTyping) {
+      clipboard.duplicate();
+    }
   } else if (isCommand && key === "a" && !isTyping) {
     event.preventDefault();
     actions.selectAll();
