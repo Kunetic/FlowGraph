@@ -3,7 +3,6 @@
 import { shapeConnectors } from "./connector_shapes.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-const MARGIN = 60;
 const LABEL_LIFT = 9;
 const BUTTON_WIDTH = 18;
 const BUTTON_HEIGHT = 16;
@@ -14,11 +13,9 @@ const BUTTON_HEIGHT = 16;
  * @param {SVGSVGElement} svg The element to draw in.
  * @param {object[]} connectors The lines of the view.
  * @param {Map<string, object>} boxes The boxes from placeNodes().
- * @param {{selectedId: ?string, keepOrigin: boolean}} options
- *     Set keepOrigin when redrawing the same view, so the drawing does not shift around.
+ * @param {{selectedId: ?string}} options What to highlight.
  */
-export function drawGraph(svg, connectors, boxes, { selectedId, keepOrigin }) {
-  fitToContent(svg, [...boxes.values()], keepOrigin);
+export function drawGraph(svg, connectors, boxes, { selectedId }) {
   svg.replaceChildren(createArrowHead());
 
   // Lines go on top of the boxes so they stay visible.
@@ -41,30 +38,6 @@ export function markSelected(svg, selectedId) {
   for (const element of svg.querySelectorAll("[data-id]")) {
     element.classList.toggle("selected", element.getAttribute("data-id") === selectedId);
   }
-}
-
-/** Size the drawing so every box is on it. The page scrolls if it is large. */
-function fitToContent(svg, boxes, keepOrigin) {
-  if (boxes.length === 0) {
-    return;
-  }
-  const previous = keepOrigin ? svg.viewBox.baseVal : null;
-
-  // Positions may be negative, so measure from the leftmost and highest box.
-  // While editing, the corner only moves when something no longer fits.
-  const left = Math.min(previous?.x ?? Infinity, ...boxes.map((box) => box.x - MARGIN));
-  const top = Math.min(previous?.y ?? Infinity, ...boxes.map((box) => box.y - MARGIN));
-  const shiftX = (previous?.x ?? left) - left;
-  const shiftY = (previous?.y ?? top) - top;
-  const width = Math.max(...boxes.map((box) => box.x + box.width)) + MARGIN - left;
-  const height = Math.max(...boxes.map((box) => box.y + box.height)) + MARGIN - top;
-
-  svg.setAttribute("viewBox", `${left} ${top} ${width} ${height}`);
-  svg.setAttribute("width", width);
-  svg.setAttribute("height", height);
-
-  // Scroll along if the corner moved, so things stay where they are on screen.
-  window.scrollBy(shiftX, shiftY);
 }
 
 /** Make the arrow tip that the lines share. */
