@@ -5,7 +5,7 @@
 // lines, and nothing on top of or across anything.
 
 /** The usual distance between connected nodes. Height counts for more than width. */
-export const USUAL_LENGTH = 500;
+export const USUAL_LENGTH = 325;
 export const HEIGHT_WEIGHT = 1.3;
 
 const WEIGHTS = {
