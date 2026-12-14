@@ -10,13 +10,18 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from sourcecode.server.graph_report import build_graph_report
-from sourcecode.server.graph_save import save_edited_graph
+from sourcecode.server.graph_document import GraphDocument
+from sourcecode.server.system_dialogs import ask_new_name, ask_save_path
 
 GRAPH_ADDRESS = "/api/graph"
+SAVE_AS_ADDRESS = "/api/graph/save-as"
+RENAME_ADDRESS = "/api/graph/rename"
 MAX_UPLOAD_BYTES = 10_000_000
-SAVE_STATUS_CODES = {
+STATUS_CODES = {
     "saved": HTTPStatus.OK,
+    "renamed": HTTPStatus.OK,
+    "cancelled": HTTPStatus.OK,
+    "busy": HTTPStatus.CONFLICT,
     "conflict": HTTPStatus.CONFLICT,
     "invalid": HTTPStatus.UNPROCESSABLE_ENTITY,
 }
@@ -25,10 +30,10 @@ SAVE_STATUS_CODES = {
 class GraphRequestHandler(SimpleHTTPRequestHandler):
     """Answer one request from the browser."""
 
-    def __init__(self, *args, graph_path: Path, **kwargs) -> None:
-        """Remember which graph file to show."""
+    def __init__(self, *args, document: GraphDocument, **kwargs) -> None:
+        """Remember which graph document to work with."""
 
-        self.graph_path = graph_path
+        self.document = document
         super().__init__(*args, **kwargs)
 
     def parse_request(self) -> bool:
@@ -49,7 +54,7 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
         """Send the graph when asked for it, and a viewer file otherwise."""
 
         if self.path == GRAPH_ADDRESS:
-            self._send_json(HTTPStatus.OK, build_graph_report(self.graph_path))
+            self._send_json(HTTPStatus.OK, self.document.build_report())
         else:
             super().do_GET()
 
@@ -61,13 +66,29 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
             return
 
         upload = self._read_upload()
-        if upload is None:
+        if upload is None or not {"graph", "fingerprint"} <= upload.keys():
             self.send_error(HTTPStatus.BAD_REQUEST)
             return
 
-        graph, fingerprint = upload
-        result = save_edited_graph(self.graph_path, graph, fingerprint)
-        self._send_json(SAVE_STATUS_CODES[result["status"]], result)
+        self._send_result(self.document.save(upload["graph"], upload["fingerprint"]))
+
+    def do_POST(self) -> None:
+        """Run "Save as" or "Rename", which both show a system dialog."""
+
+        # Other websites cannot send this type without permission, which we never give.
+        if self.headers.get("Content-Type") != "application/json":
+            self.send_error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+            return
+
+        upload = self._read_upload()
+        if upload is None:
+            self.send_error(HTTPStatus.BAD_REQUEST)
+        elif self.path == SAVE_AS_ADDRESS:
+            self._send_result(self.document.save_as(upload.get("graph"), ask_save_path))
+        elif self.path == RENAME_ADDRESS:
+            self._send_result(self.document.rename(ask_new_name))
+        else:
+            self.send_error(HTTPStatus.NOT_FOUND)
 
     def end_headers(self) -> None:
         """Tell the browser to always ask for fresh files."""
@@ -75,17 +96,23 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
-    def _read_upload(self) -> tuple | None:
-        """Get the graph and fingerprint from a request, or None if it makes no sense."""
+    def _read_upload(self) -> dict | None:
+        """Get the JSON object sent with a request, or None if it makes no sense."""
 
         try:
             length = int(self.headers.get("Content-Length", ""))
             if not 0 < length <= MAX_UPLOAD_BYTES:
                 return None
             upload = json.loads(self.rfile.read(length))
-            return upload["graph"], upload["fingerprint"]
-        except (ValueError, KeyError, TypeError):
+        except ValueError:
             return None
+
+        return upload if isinstance(upload, dict) else None
+
+    def _send_result(self, result: dict) -> None:
+        """Send the outcome of a file request."""
+
+        self._send_json(STATUS_CODES[result["status"]], result)
 
     def _send_json(self, status: HTTPStatus, data: dict) -> None:
         """Send data to the browser as JSON."""
@@ -104,6 +131,7 @@ def create_server(graph_path: Path, editor_folder: Path,
                   host: str, port: int) -> ThreadingHTTPServer:
     """Set up a server for one graph, ready to be started."""
 
-    handler = partial(GraphRequestHandler, graph_path=graph_path, directory=str(editor_folder))
+    handler = partial(GraphRequestHandler, document=GraphDocument(graph_path),
+                      directory=str(editor_folder))
 
     return ThreadingHTTPServer((host, port), handler)

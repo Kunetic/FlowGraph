@@ -27,7 +27,8 @@ def save_graph(graph: dict, path: Path) -> None:
     # Write to a spare file and swap it in, so readers never see half a graph.
     target = path.resolve()
     spare = target.with_name(f".{target.name}.tmp")
-    spare.write_text(f"{text}\n", encoding="utf-8")
+    # The same line endings on every system keep git diffs small.
+    spare.write_text(f"{text}\n", encoding="utf-8", newline="\n")
     spare.replace(target)
 
 

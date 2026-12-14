@@ -51,6 +51,25 @@ test("a refused save keeps the changes marked as unsaved", async () => {
   assert.equal(store.hasUnsavedChanges, true);
 });
 
+test("saving as another file works without changes and takes its fingerprint", async () => {
+  const { store, sent } = makeStore();
+
+  await store.saveAs(async () => ({ status: "saved", fingerprint: "other" }));
+  store.apply(second);
+  await store.save();
+
+  assert.equal(sent[0].fingerprint, "other");
+});
+
+test("a cancelled save as keeps the changes marked as unsaved", async () => {
+  const { store } = makeStore();
+
+  store.apply(second);
+  await store.saveAs(async () => ({ status: "cancelled" }));
+
+  assert.equal(store.hasUnsavedChanges, true);
+});
+
 test("nothing is sent without changes, or while a save is running", async () => {
   const { store, sent } = makeStore();
 

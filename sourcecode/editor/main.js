@@ -4,11 +4,12 @@
 import { CanvasActions } from "./canvas_actions.js";
 import { CanvasView } from "./canvas_view.js";
 import { FileActions } from "./file_actions.js";
+import { FileMenu } from "./file_menu.js";
 import { fetchGraph, saveGraph } from "./graph_client.js";
 import { GraphStore } from "./graph_store.js";
 import { LabelEditor } from "./label_editor.js";
 import { watchPointer } from "./pointer_controls.js";
-import { Toolbar } from "./toolbar.js";
+import { TopBar } from "./top_bar.js";
 import { Viewport } from "./viewport.js";
 
 const element = (id) => document.getElementById(id);
@@ -28,10 +29,11 @@ async function startEditor() {
   connectWindow(parts);
 
   // The bar is shown first, so the drawing knows how much room it has.
-  element("toolbar").hidden = false;
+  element("top-bar").hidden = false;
+  parts.topBar.setFileName(report.name);
   parts.canvas.render(parts.store.graph);
   parts.canvas.restoreCamera();
-  parts.toolbar.setUnsaved(false);
+  parts.topBar.setUnsaved(false);
 }
 
 /** Make the objects that do the work, and tell them about each other. */
@@ -42,18 +44,21 @@ function createParts(report) {
   // The store calls this after every change.
   const store = new GraphStore(report.graph, report.fingerprint, saveGraph, () => {
     canvas.render(store.graph);
-    toolbar.setUnsaved(store.hasUnsavedChanges);
+    topBar.setUnsaved(store.hasUnsavedChanges);
   });
   const labelEditor = new LabelEditor(element("label-editor"), (id, label) => {
     actions.rename(id, label);
   });
   const actions = new CanvasActions(store, canvas, labelEditor);
-  const toolbar = new Toolbar({ save: element("save"), status: element("status") }, () => {
-    files.save();
+  const topBar = new TopBar({ fileName: element("file-name"), status: element("status") });
+  const files = new FileActions(store, topBar, labelEditor);
+  new FileMenu(element("menu-button"), element("menu"), {
+    save: () => files.save(),
+    saveAs: () => files.saveAs(),
+    rename: () => files.rename(),
   });
-  const files = new FileActions(store, toolbar, labelEditor);
 
-  return { viewport, canvas, store, labelEditor, actions, toolbar, files };
+  return { viewport, canvas, store, labelEditor, actions, topBar, files };
 }
 
 /** Hook up selecting, dragging, panning and zooming. */

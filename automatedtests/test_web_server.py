@@ -73,6 +73,37 @@ class WebServerTest(unittest.TestCase):
         for body in ("", "{", "[]", "{}"):
             self.assertEqual(self.save(body), 400, body)
 
+    def post(self, address: str, body: str, content_type: str = "application/json") -> tuple:
+        """Send a POST request and return status and answer."""
+
+        connection = HTTPConnection(*self.server.server_address)
+        self.addCleanup(connection.close)
+        connection.request("POST", address, body=body, headers={"Content-Type": content_type})
+        response = connection.getresponse()
+
+        return response.status, response.read()
+
+    def test_rename_switches_to_new_file(self) -> None:
+        """After a rename the editor is given the new file."""
+
+        target = "sourcecode.server.web_server.ask_new_name"
+        with mock.patch(target, return_value="renamed"):
+            status, _ = self.post("/api/graph/rename", "{}")
+
+        self.assertEqual(status, 200)
+        report = json.loads(self.request("/api/graph")[2])
+        self.assertEqual(report["name"], "renamed.json")
+        self.assertEqual(report["errors"], [])
+
+    def test_other_websites_cannot_open_dialogs(self) -> None:
+        """A request a foreign page could send without permission is refused."""
+
+        with mock.patch("sourcecode.server.web_server.ask_new_name") as ask:
+            status, _ = self.post("/api/graph/rename", "{}", "text/plain")
+
+        self.assertEqual(status, 415)
+        ask.assert_not_called()
+
     def test_serves_page(self) -> None:
         """The start address gives the viewer page."""
 

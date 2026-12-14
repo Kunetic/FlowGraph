@@ -61,7 +61,26 @@ export class GraphStore {
    * @returns {Promise<?object>} The server's answer, or null if nothing was sent.
    */
   async save() {
-    if (this.#isSaving || !this.hasUnsavedChanges) {
+    if (!this.hasUnsavedChanges) {
+      return null;
+    }
+
+    return this.#write((graph) => this.#send(graph, this.#fingerprint));
+  }
+
+  /**
+   * Save the graph to another file, even without changes.
+   *
+   * @param {(graph: object) => Promise<object>} sendElsewhere Asks the server to do it.
+   * @returns {Promise<?object>} The server's answer, or null if a save is already running.
+   */
+  async saveAs(sendElsewhere) {
+    return this.#write(sendElsewhere);
+  }
+
+  /** Send the graph, and remember what is in the file if that worked. */
+  async #write(send) {
+    if (this.#isSaving) {
       return null;
     }
 
@@ -69,7 +88,7 @@ export class GraphStore {
     const sentGraph = this.#graph;
     this.#isSaving = true;
     try {
-      const result = await this.#send(sentGraph, this.#fingerprint);
+      const result = await send(sentGraph);
       if (result.status === "saved") {
         this.#savedGraph = sentGraph;
         this.#fingerprint = result.fingerprint;

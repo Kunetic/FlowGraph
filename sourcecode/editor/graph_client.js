@@ -1,13 +1,15 @@
 // Talks to the local server.
 
 const GRAPH_ADDRESS = "/api/graph";
+const SAVE_AS_ADDRESS = "/api/graph/save-as";
+const RENAME_ADDRESS = "/api/graph/rename";
 const ANSWERS_WITH_DETAILS = [200, 409, 422];
 
 /**
  * Ask the server for the current graph.
  *
- * @returns {Promise<{graph: ?object, errors: string[], fingerprint: ?string}>}
- *     The graph, or what is wrong with it.
+ * @returns {Promise<{graph: ?object, errors: string[], fingerprint: ?string, name: string}>}
+ *     The graph, or what is wrong with it, and the file name.
  */
 export async function fetchGraph() {
   const response = await fetch(GRAPH_ADDRESS);
@@ -28,10 +30,36 @@ export async function fetchGraph() {
  *     Status is "saved", "conflict" or "invalid".
  */
 export async function saveGraph(graph, fingerprint) {
-  const response = await fetch(GRAPH_ADDRESS, {
-    method: "PUT",
+  return sendRequest(GRAPH_ADDRESS, "PUT", { graph, fingerprint });
+}
+
+/**
+ * Let the user pick a new file for the graph with the system's "Save as" dialog.
+ *
+ * @param {object} graph The graph to save.
+ * @returns {Promise<{status: string, fingerprint: ?string, errors: string[], name: ?string}>}
+ *     Status is "saved", "cancelled", "busy" or "invalid".
+ */
+export async function saveGraphAs(graph) {
+  return sendRequest(SAVE_AS_ADDRESS, "POST", { graph });
+}
+
+/**
+ * Let the user give the file a new name.
+ *
+ * @returns {Promise<{status: string, errors: string[], name: ?string}>}
+ *     Status is "renamed", "cancelled", "busy" or "invalid".
+ */
+export async function renameGraphFile() {
+  return sendRequest(RENAME_ADDRESS, "POST", {});
+}
+
+/** Send JSON to the server and give back its answer. */
+async function sendRequest(address, method, data) {
+  const response = await fetch(address, {
+    method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ graph, fingerprint }),
+    body: JSON.stringify(data),
   });
 
   if (!ANSWERS_WITH_DETAILS.includes(response.status)) {

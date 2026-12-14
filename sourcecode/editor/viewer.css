@@ -26,10 +26,6 @@ body {
   stroke: #52606d;
 }
 
-#path {
-  padding: 12px 16px;
-}
-
 #canvas {
   flex: 1;
   width: 100%;
@@ -38,12 +34,71 @@ body {
   touch-action: none;
 }
 
-#toolbar {
-  padding: 8px 16px;
+#top-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: #f0f4f8;
+  border-bottom: 1px solid #cbd2d9;
+}
+
+#top-bar[hidden] {
+  display: none;
+}
+
+#menu-button {
+  font-size: 18px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* The menu drops down from the button, over the drawing. */
+#menu {
+  position: absolute;
+  top: 100%;
+  left: 8px;
+  z-index: 2;
+  min-width: 200px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #cbd2d9;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+#menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 6px 16px;
+  font: inherit;
+  text-align: left;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+#menu button:hover,
+#menu button:focus-visible {
+  background: #d9e2ec;
+}
+
+#menu kbd {
+  font: inherit;
+  color: #627d98;
+}
+
+#file-name {
+  font-weight: bold;
 }
 
 #status {
-  margin-left: 12px;
   color: #a61b1b;
 }
 

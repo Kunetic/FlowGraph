@@ -9,11 +9,17 @@
 </head>
 <body>
   <ul id="errors" hidden></ul>
-  <header id="toolbar" hidden>
-    <button id="save" type="button" title="Ctrl+S"></button>
+  <header id="top-bar" hidden>
+    <button id="menu-button" type="button" aria-label="File menu" aria-expanded="false">☰</button>
+    <ul id="menu" hidden>
+      <li><button type="button" data-action="save">Save <kbd>Ctrl+S</kbd></button></li>
+      <li><button type="button" data-action="saveAs">Save as…</button></li>
+      <li><button type="button" data-action="rename">Rename…</button></li>
+    </ul>
+    <span id="file-name"></span>
+    <nav id="path" hidden></nav>
     <span id="status" role="status"></span>
   </header>
-  <nav id="path" hidden></nav>
   <svg id="canvas"></svg>
   <input id="label-editor" type="text" aria-label="Label" autocomplete="off" hidden>
 </body>
