@@ -1,0 +1,1550 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "about",
+      "label": "About this graph",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "# FlowGraph, seen by itself\nA snapshot of the code, written by an AI agent.\n\n- An arrow means **uses** or **calls**.\n- Only the main relations are drawn, not every import.\n- Open a node with its ▶ icon. Text icons hold notes."
+        }
+      ]
+    },
+    {
+      "id": "you",
+      "label": "You and AI agents",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Two ways in:\n- the editor in a browser\n- reading and writing the JSON files directly"
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "label": "Browser editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Plain JavaScript modules and SVG. No build step, no external libraries.\n\nThe graph lives in one place, the **GraphStore**. The page only displays it."
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "label": "Python server",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Standard library only. Listens on `127.0.0.1`.\n\nServes the editor, checks and saves graphs, and opens the system's file dialogs."
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "label": "Data files",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Graphs are JSON files."
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "label": "Start script",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "`python3 -m scripts.view_graph <file>`"
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "label": "Automated tests",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "- `python3 -m unittest discover -s automatedtests`\n- `node --test automatedtests/test_*.js`"
+        }
+      ]
+    },
+    {
+      "id": "startup",
+      "label": "Page and startup",
+      "parent": "editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The page, its style and the wiring."
+        }
+      ]
+    },
+    {
+      "id": "input",
+      "label": "Input",
+      "parent": "editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Mouse, keyboard and the Create panel."
+        }
+      ]
+    },
+    {
+      "id": "actions",
+      "label": "Actions",
+      "parent": "editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Turns input into changes.\n\nAlso uses the drawing to find boxes and selections."
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "label": "Graph model",
+      "parent": "editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The graph, the changes you can make to it and undo.\n\nEvery change returns a new graph."
+        }
+      ]
+    },
+    {
+      "id": "drawing",
+      "label": "Drawing",
+      "parent": "editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "From graph to picture: view, layout, SVG and camera."
+        }
+      ]
+    },
+    {
+      "id": "panels",
+      "label": "Panels and menus",
+      "parent": "editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Text panel, menus and top bar.\n\nThe file menu calls `file_actions.js`."
+        }
+      ]
+    },
+    {
+      "id": "link",
+      "label": "Server link",
+      "parent": "editor",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Loading, saving and the file menu's work."
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "label": "index.html",
+      "parent": "startup",
+      "meta": {
+        "file": "sourcecode/editor/index.html"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The one page.\n\n`sourcecode/editor/index.html`"
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "label": "main.js",
+      "parent": "startup",
+      "meta": {
+        "file": "sourcecode/editor/main.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Creates the parts and connects them with callbacks. Also handles shortcuts.\n\nIt imports most other modules, so those arrows are left out.\n\n`sourcecode/editor/main.js`"
+        }
+      ]
+    },
+    {
+      "id": "viewer",
+      "label": "viewer.css",
+      "parent": "startup",
+      "meta": {
+        "file": "sourcecode/editor/viewer.css"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "All styling.\n\n`sourcecode/editor/viewer.css`"
+        }
+      ]
+    },
+    {
+      "id": "nesting_edits",
+      "label": "nesting_edits.js",
+      "parent": "model",
+      "meta": {
+        "file": "sourcecode/editor/nesting_edits.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Moving nodes in and out of other nodes.\n\n`sourcecode/editor/nesting_edits.js`"
+        }
+      ]
+    },
+    {
+      "id": "graph_edits",
+      "label": "graph_edits.js",
+      "parent": "model",
+      "meta": {
+        "file": "sourcecode/editor/graph_edits.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Add, move, resize, rename and delete.\n\n`sourcecode/editor/graph_edits.js`"
+        }
+      ]
+    },
+    {
+      "id": "arrows",
+      "label": "arrows.js",
+      "parent": "model",
+      "meta": {
+        "file": "sourcecode/editor/arrows.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Arrow tips and attach sides of a line.\n\n`sourcecode/editor/arrows.js`"
+        }
+      ]
+    },
+    {
+      "id": "outside_positions",
+      "label": "outside_positions.js",
+      "parent": "model",
+      "meta": {
+        "file": "sourcecode/editor/outside_positions.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Saved spots of outside nodes.\n\n`sourcecode/editor/outside_positions.js`"
+        }
+      ]
+    },
+    {
+      "id": "graph_store",
+      "label": "graph_store.js",
+      "parent": "model",
+      "meta": {
+        "file": "sourcecode/editor/graph_store.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Holds the graph, undo history and the unsaved flag.\n\n`sourcecode/editor/graph_store.js`"
+        }
+      ]
+    },
+    {
+      "id": "decorations",
+      "label": "decorations.js",
+      "parent": "model",
+      "meta": {
+        "file": "sourcecode/editor/decorations.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Things attached to a node, such as text boxes.\n\n`sourcecode/editor/decorations.js`"
+        }
+      ]
+    },
+    {
+      "id": "canvas_view",
+      "label": "canvas_view.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/canvas_view.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Owns the level on screen, its boxes and the selection.\n\n`sourcecode/editor/canvas_view.js`"
+        }
+      ]
+    },
+    {
+      "id": "breadcrumb",
+      "label": "breadcrumb.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/breadcrumb.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The path to the open node.\n\n`sourcecode/editor/breadcrumb.js`"
+        }
+      ]
+    },
+    {
+      "id": "view_builder",
+      "label": "view_builder.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/view_builder.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "What one level shows, including outside nodes.\n\n`sourcecode/editor/view_builder.js`"
+        }
+      ]
+    },
+    {
+      "id": "node_placement",
+      "label": "node_placement.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/node_placement.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Position and size of every box.\n\n`sourcecode/editor/node_placement.js`"
+        }
+      ]
+    },
+    {
+      "id": "svg_renderer",
+      "label": "svg_renderer.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/svg_renderer.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Draws boxes, lines and icons as SVG.\n\n`sourcecode/editor/svg_renderer.js`"
+        }
+      ]
+    },
+    {
+      "id": "viewport",
+      "label": "viewport.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/viewport.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "What part of the drawing is visible, per level.\n\n`sourcecode/editor/viewport.js`"
+        }
+      ]
+    },
+    {
+      "id": "labels",
+      "label": "labels.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/labels.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The title length limit.\n\n`sourcecode/editor/labels.js`"
+        }
+      ]
+    },
+    {
+      "id": "icon_layout",
+      "label": "icon_layout.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/icon_layout.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Where a node's icons go.\n\n`sourcecode/editor/icon_layout.js`"
+        }
+      ]
+    },
+    {
+      "id": "connector_shapes",
+      "label": "connector_shapes.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/connector_shapes.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The path of each line.\n\n`sourcecode/editor/connector_shapes.js`"
+        }
+      ]
+    },
+    {
+      "id": "camera",
+      "label": "camera.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/camera.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Pan and zoom math.\n\n`sourcecode/editor/camera.js`"
+        }
+      ]
+    },
+    {
+      "id": "attach_points",
+      "label": "attach_points.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/attach_points.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Spreads line ends along a side.\n\n`sourcecode/editor/attach_points.js`"
+        }
+      ]
+    },
+    {
+      "id": "curve_route",
+      "label": "curve_route.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/curve_route.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Curves that leave from a chosen side.\n\n`sourcecode/editor/curve_route.js`"
+        }
+      ]
+    },
+    {
+      "id": "box_geometry",
+      "label": "box_geometry.js",
+      "parent": "drawing",
+      "meta": {
+        "file": "sourcecode/editor/box_geometry.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Centers and edge points.\n\n`sourcecode/editor/box_geometry.js`"
+        }
+      ]
+    },
+    {
+      "id": "pointer_controls",
+      "label": "pointer_controls.js",
+      "parent": "input",
+      "meta": {
+        "file": "sourcecode/editor/pointer_controls.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Clicks, drags, pan and zoom on the drawing.\n\n`sourcecode/editor/pointer_controls.js`"
+        }
+      ]
+    },
+    {
+      "id": "palette",
+      "label": "palette.js",
+      "parent": "input",
+      "meta": {
+        "file": "sourcecode/editor/palette.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The floating Create panel.\n\n`sourcecode/editor/palette.js`"
+        }
+      ]
+    },
+    {
+      "id": "label_editor",
+      "label": "label_editor.js",
+      "parent": "input",
+      "meta": {
+        "file": "sourcecode/editor/label_editor.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Typing a title in place.\n\n`sourcecode/editor/label_editor.js`"
+        }
+      ]
+    },
+    {
+      "id": "text_keys",
+      "label": "text_keys.js",
+      "parent": "input",
+      "meta": {
+        "file": "sourcecode/editor/text_keys.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Tab, bold and italic keys in the text panel.\n\n`sourcecode/editor/text_keys.js`"
+        }
+      ]
+    },
+    {
+      "id": "selection_actions",
+      "label": "selection_actions.js",
+      "parent": "actions",
+      "meta": {
+        "file": "sourcecode/editor/selection_actions.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The right click menu's choices.\n\n`sourcecode/editor/selection_actions.js`"
+        }
+      ]
+    },
+    {
+      "id": "canvas_actions",
+      "label": "canvas_actions.js",
+      "parent": "actions",
+      "meta": {
+        "file": "sourcecode/editor/canvas_actions.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Add, select, rename and delete.\n\n`sourcecode/editor/canvas_actions.js`"
+        }
+      ]
+    },
+    {
+      "id": "clipboard_actions",
+      "label": "clipboard_actions.js",
+      "parent": "actions",
+      "meta": {
+        "file": "sourcecode/editor/clipboard_actions.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Copy, cut, paste and duplicate.\n\n`sourcecode/editor/clipboard_actions.js`"
+        }
+      ]
+    },
+    {
+      "id": "clipboard",
+      "label": "clipboard.js",
+      "parent": "actions",
+      "meta": {
+        "file": "sourcecode/editor/clipboard.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "A selection as JSON text.\n\n`sourcecode/editor/clipboard.js`"
+        }
+      ]
+    },
+    {
+      "id": "clip_paste",
+      "label": "clip_paste.js",
+      "parent": "actions",
+      "meta": {
+        "file": "sourcecode/editor/clip_paste.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Adds a clip with new IDs.\n\n`sourcecode/editor/clip_paste.js`"
+        }
+      ]
+    },
+    {
+      "id": "drag_actions",
+      "label": "drag_actions.js",
+      "parent": "actions",
+      "meta": {
+        "file": "sourcecode/editor/drag_actions.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Preview while dragging, keep on release.\n\n`sourcecode/editor/drag_actions.js`"
+        }
+      ]
+    },
+    {
+      "id": "box_resize",
+      "label": "box_resize.js",
+      "parent": "actions",
+      "meta": {
+        "file": "sourcecode/editor/box_resize.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Resize math.\n\n`sourcecode/editor/box_resize.js`"
+        }
+      ]
+    },
+    {
+      "id": "detail_panel",
+      "label": "detail_panel.js",
+      "parent": "panels",
+      "meta": {
+        "file": "sourcecode/editor/detail_panel.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The panel for one text box.\n\n`sourcecode/editor/detail_panel.js`"
+        }
+      ]
+    },
+    {
+      "id": "markdown_view",
+      "label": "markdown_view.js",
+      "parent": "panels",
+      "meta": {
+        "file": "sourcecode/editor/markdown_view.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Shows formatted text.\n\n`sourcecode/editor/markdown_view.js`"
+        }
+      ]
+    },
+    {
+      "id": "markdown",
+      "label": "markdown.js",
+      "parent": "panels",
+      "meta": {
+        "file": "sourcecode/editor/markdown.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Reads a small part of Markdown into plain data.\n\n`sourcecode/editor/markdown.js`"
+        }
+      ]
+    },
+    {
+      "id": "floating_panel",
+      "label": "floating_panel.js",
+      "parent": "panels",
+      "meta": {
+        "file": "sourcecode/editor/floating_panel.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Move, resize and remember a panel.\n\n`sourcecode/editor/floating_panel.js`"
+        }
+      ]
+    },
+    {
+      "id": "context_menu",
+      "label": "context_menu.js",
+      "parent": "panels",
+      "meta": {
+        "file": "sourcecode/editor/context_menu.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The right click menu.\n\n`sourcecode/editor/context_menu.js`"
+        }
+      ]
+    },
+    {
+      "id": "file_menu",
+      "label": "file_menu.js",
+      "parent": "panels",
+      "meta": {
+        "file": "sourcecode/editor/file_menu.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The menu in the top left corner.\n\n`sourcecode/editor/file_menu.js`"
+        }
+      ]
+    },
+    {
+      "id": "top_bar",
+      "label": "top_bar.js",
+      "parent": "panels",
+      "meta": {
+        "file": "sourcecode/editor/top_bar.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "File name, saved state and messages.\n\n`sourcecode/editor/top_bar.js`"
+        }
+      ]
+    },
+    {
+      "id": "file_actions",
+      "label": "file_actions.js",
+      "parent": "link",
+      "meta": {
+        "file": "sourcecode/editor/file_actions.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Open, Save, Save as and Rename.\n\n`sourcecode/editor/file_actions.js`"
+        }
+      ]
+    },
+    {
+      "id": "graph_client",
+      "label": "graph_client.js",
+      "parent": "link",
+      "meta": {
+        "file": "sourcecode/editor/graph_client.js"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The HTTP calls to the server.\n\n`sourcecode/editor/graph_client.js`"
+        }
+      ]
+    },
+    {
+      "id": "web_server",
+      "label": "web_server.py",
+      "parent": "server",
+      "meta": {
+        "file": "sourcecode/server/web_server.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "HTTP requests and the editor's files.\n\n- `/api/graph`: load and save\n- `/api/graph/open`, `save-as`, `rename`\n\n`sourcecode/server/web_server.py`"
+        }
+      ]
+    },
+    {
+      "id": "graph_document",
+      "label": "graph_document.py",
+      "parent": "server",
+      "meta": {
+        "file": "sourcecode/server/graph_document.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The open file. Runs one open, save or rename at a time.\n\n`sourcecode/server/graph_document.py`"
+        }
+      ]
+    },
+    {
+      "id": "graph_report",
+      "label": "graph_report.py",
+      "parent": "server",
+      "meta": {
+        "file": "sourcecode/server/graph_report.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Loads a graph with its problems listed.\n\n`sourcecode/server/graph_report.py`"
+        }
+      ]
+    },
+    {
+      "id": "graph_save",
+      "label": "graph_save.py",
+      "parent": "server",
+      "meta": {
+        "file": "sourcecode/server/graph_save.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Saves an edited graph. Refuses if the file changed on disk.\n\n`sourcecode/server/graph_save.py`"
+        }
+      ]
+    },
+    {
+      "id": "graph_validation",
+      "label": "graph_validation.py",
+      "parent": "server",
+      "meta": {
+        "file": "sourcecode/server/graph_validation.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Checks the file format rules.\n\n`sourcecode/server/graph_validation.py`"
+        }
+      ]
+    },
+    {
+      "id": "graph_file",
+      "label": "graph_file.py",
+      "parent": "server",
+      "meta": {
+        "file": "sourcecode/server/graph_file.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Reads and writes JSON, with a fingerprint.\n\n`sourcecode/server/graph_file.py`"
+        }
+      ]
+    },
+    {
+      "id": "system_dialogs",
+      "label": "system_dialogs.py",
+      "parent": "server",
+      "meta": {
+        "file": "sourcecode/server/system_dialogs.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "The operating system's own dialogs.\n\n`sourcecode/server/system_dialogs.py`"
+        }
+      ]
+    },
+    {
+      "id": "your_graphs",
+      "label": "Your graphs",
+      "parent": "data",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "`data/*.json`"
+        }
+      ]
+    },
+    {
+      "id": "example",
+      "label": "Example graph",
+      "parent": "data",
+      "meta": {
+        "file": "data/example_graph.json"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "A small example. Tests use it.\n\n`data/example_graph.json`"
+        }
+      ]
+    },
+    {
+      "id": "format",
+      "label": "File format",
+      "parent": "data",
+      "meta": {
+        "file": "research/file_format.md"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Fields and rules of version 1.\n\n`research/file_format.md`"
+        }
+      ]
+    },
+    {
+      "id": "view_graph",
+      "label": "view_graph.py",
+      "parent": "start",
+      "meta": {
+        "file": "scripts/view_graph.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Starts the server for one graph file.\n\n`scripts/view_graph.py`"
+        }
+      ]
+    },
+    {
+      "id": "server_settings",
+      "label": "server_settings.py",
+      "parent": "start",
+      "meta": {
+        "file": "configuration/server_settings.py"
+      },
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Host and port.\n\n`configuration/server_settings.py`"
+        }
+      ]
+    },
+    {
+      "id": "js_tests",
+      "label": "JavaScript tests",
+      "parent": "tests",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Graph changes, views, geometry, Markdown."
+        }
+      ]
+    },
+    {
+      "id": "py_tests",
+      "label": "Python tests",
+      "parent": "tests",
+      "attachments": [
+        {
+          "type": "text",
+          "text": "Files, checks, saving, dialogs and the server."
+        }
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "line1",
+      "from": "you",
+      "to": "index",
+      "label": "view and edit"
+    },
+    {
+      "id": "line2",
+      "from": "you",
+      "to": "your_graphs",
+      "label": "read and write"
+    },
+    {
+      "id": "line3",
+      "from": "graph_client",
+      "to": "web_server",
+      "arrow": "both",
+      "label": "HTTP"
+    },
+    {
+      "id": "line4",
+      "from": "graph_file",
+      "to": "your_graphs",
+      "arrow": "both",
+      "label": "read and write"
+    },
+    {
+      "id": "line5",
+      "from": "view_graph",
+      "to": "web_server",
+      "label": "starts"
+    },
+    {
+      "id": "line6",
+      "from": "js_tests",
+      "to": "graph_edits",
+      "label": "test"
+    },
+    {
+      "id": "line7",
+      "from": "py_tests",
+      "to": "web_server",
+      "label": "test"
+    },
+    {
+      "id": "line8",
+      "from": "main",
+      "to": "graph_client",
+      "label": "loads graph"
+    },
+    {
+      "id": "line9",
+      "from": "pointer_controls",
+      "to": "canvas_actions",
+      "label": "reports"
+    },
+    {
+      "id": "line10",
+      "from": "palette",
+      "to": "floating_panel",
+      "label": "floats with"
+    },
+    {
+      "id": "line11",
+      "from": "canvas_actions",
+      "to": "graph_store",
+      "label": "apply"
+    },
+    {
+      "id": "line12",
+      "from": "selection_actions",
+      "to": "context_menu",
+      "label": "shows"
+    },
+    {
+      "id": "line13",
+      "from": "graph_store",
+      "to": "canvas_view",
+      "label": "redraw"
+    },
+    {
+      "id": "line14",
+      "from": "graph_store",
+      "to": "graph_client",
+      "label": "save"
+    },
+    {
+      "id": "line15",
+      "from": "detail_panel",
+      "to": "graph_store",
+      "label": "text"
+    },
+    {
+      "id": "line16",
+      "from": "index",
+      "to": "main",
+      "label": "loads"
+    },
+    {
+      "id": "line17",
+      "from": "index",
+      "to": "viewer",
+      "label": "styled by"
+    },
+    {
+      "id": "line18",
+      "from": "nesting_edits",
+      "to": "graph_edits"
+    },
+    {
+      "id": "line19",
+      "from": "graph_edits",
+      "to": "arrows"
+    },
+    {
+      "id": "line20",
+      "from": "graph_edits",
+      "to": "outside_positions"
+    },
+    {
+      "id": "line21",
+      "from": "canvas_view",
+      "to": "breadcrumb"
+    },
+    {
+      "id": "line22",
+      "from": "canvas_view",
+      "to": "view_builder"
+    },
+    {
+      "id": "line23",
+      "from": "canvas_view",
+      "to": "node_placement"
+    },
+    {
+      "id": "line24",
+      "from": "canvas_view",
+      "to": "svg_renderer"
+    },
+    {
+      "id": "line25",
+      "from": "canvas_view",
+      "to": "viewport"
+    },
+    {
+      "id": "line26",
+      "from": "view_builder",
+      "to": "labels"
+    },
+    {
+      "id": "line27",
+      "from": "node_placement",
+      "to": "icon_layout"
+    },
+    {
+      "id": "line28",
+      "from": "svg_renderer",
+      "to": "icon_layout"
+    },
+    {
+      "id": "line29",
+      "from": "svg_renderer",
+      "to": "connector_shapes"
+    },
+    {
+      "id": "line30",
+      "from": "viewport",
+      "to": "camera"
+    },
+    {
+      "id": "line31",
+      "from": "connector_shapes",
+      "to": "attach_points"
+    },
+    {
+      "id": "line32",
+      "from": "connector_shapes",
+      "to": "curve_route"
+    },
+    {
+      "id": "line33",
+      "from": "curve_route",
+      "to": "box_geometry"
+    },
+    {
+      "id": "line34",
+      "from": "selection_actions",
+      "to": "canvas_actions"
+    },
+    {
+      "id": "line35",
+      "from": "clipboard_actions",
+      "to": "clipboard"
+    },
+    {
+      "id": "line36",
+      "from": "clipboard_actions",
+      "to": "clip_paste"
+    },
+    {
+      "id": "line37",
+      "from": "drag_actions",
+      "to": "box_resize"
+    },
+    {
+      "id": "line38",
+      "from": "detail_panel",
+      "to": "markdown_view"
+    },
+    {
+      "id": "line39",
+      "from": "detail_panel",
+      "to": "floating_panel"
+    },
+    {
+      "id": "line40",
+      "from": "markdown_view",
+      "to": "markdown"
+    },
+    {
+      "id": "line41",
+      "from": "file_actions",
+      "to": "graph_client"
+    },
+    {
+      "id": "line42",
+      "from": "view_graph",
+      "to": "server_settings"
+    },
+    {
+      "id": "line43",
+      "from": "web_server",
+      "to": "graph_document"
+    },
+    {
+      "id": "line44",
+      "from": "web_server",
+      "to": "system_dialogs"
+    },
+    {
+      "id": "line45",
+      "from": "graph_document",
+      "to": "graph_report"
+    },
+    {
+      "id": "line46",
+      "from": "graph_document",
+      "to": "graph_save"
+    },
+    {
+      "id": "line47",
+      "from": "graph_report",
+      "to": "graph_validation"
+    },
+    {
+      "id": "line48",
+      "from": "graph_save",
+      "to": "graph_file"
+    },
+    {
+      "id": "line49",
+      "from": "graph_report",
+      "to": "graph_file"
+    },
+    {
+      "id": "line50",
+      "from": "graph_save",
+      "to": "graph_validation"
+    },
+    {
+      "id": "line51",
+      "from": "format",
+      "to": "your_graphs",
+      "label": "describes"
+    }
+  ],
+  "layout": {
+    "about": {
+      "x": 0,
+      "y": -120
+    },
+    "you": {
+      "x": 380,
+      "y": -120
+    },
+    "editor": {
+      "x": 0,
+      "y": 80
+    },
+    "server": {
+      "x": 380,
+      "y": 80
+    },
+    "data": {
+      "x": 760,
+      "y": 80
+    },
+    "start": {
+      "x": 380,
+      "y": 280
+    },
+    "tests": {
+      "x": 0,
+      "y": 280
+    },
+    "startup": {
+      "x": 0,
+      "y": 0
+    },
+    "input": {
+      "x": 0,
+      "y": 180
+    },
+    "actions": {
+      "x": 270,
+      "y": 180
+    },
+    "model": {
+      "x": 540,
+      "y": 180
+    },
+    "drawing": {
+      "x": 810,
+      "y": 180
+    },
+    "panels": {
+      "x": 400,
+      "y": 360
+    },
+    "link": {
+      "x": 540,
+      "y": 0
+    },
+    "index": {
+      "x": 0,
+      "y": 60
+    },
+    "main": {
+      "x": 260,
+      "y": 0
+    },
+    "viewer": {
+      "x": 260,
+      "y": 120
+    },
+    "nesting_edits": {
+      "x": 0,
+      "y": 0
+    },
+    "graph_edits": {
+      "x": 280,
+      "y": 0
+    },
+    "arrows": {
+      "x": 560,
+      "y": -40
+    },
+    "outside_positions": {
+      "x": 560,
+      "y": 80
+    },
+    "graph_store": {
+      "x": 0,
+      "y": 140
+    },
+    "decorations": {
+      "x": 280,
+      "y": 140
+    },
+    "canvas_view": {
+      "x": 0,
+      "y": 180
+    },
+    "breadcrumb": {
+      "x": 260,
+      "y": -20
+    },
+    "view_builder": {
+      "x": 260,
+      "y": 80
+    },
+    "node_placement": {
+      "x": 260,
+      "y": 180
+    },
+    "svg_renderer": {
+      "x": 260,
+      "y": 300
+    },
+    "viewport": {
+      "x": 260,
+      "y": 440
+    },
+    "labels": {
+      "x": 540,
+      "y": 60
+    },
+    "icon_layout": {
+      "x": 540,
+      "y": 180
+    },
+    "connector_shapes": {
+      "x": 540,
+      "y": 300
+    },
+    "camera": {
+      "x": 540,
+      "y": 440
+    },
+    "attach_points": {
+      "x": 820,
+      "y": 220
+    },
+    "curve_route": {
+      "x": 820,
+      "y": 320
+    },
+    "box_geometry": {
+      "x": 1080,
+      "y": 400
+    },
+    "pointer_controls": {
+      "x": 0,
+      "y": 0
+    },
+    "palette": {
+      "x": 0,
+      "y": 100
+    },
+    "label_editor": {
+      "x": 0,
+      "y": 200
+    },
+    "text_keys": {
+      "x": 0,
+      "y": 300
+    },
+    "selection_actions": {
+      "x": 0,
+      "y": 0
+    },
+    "canvas_actions": {
+      "x": 290,
+      "y": 0
+    },
+    "clipboard_actions": {
+      "x": 0,
+      "y": 140
+    },
+    "clipboard": {
+      "x": 290,
+      "y": 100
+    },
+    "clip_paste": {
+      "x": 290,
+      "y": 180
+    },
+    "drag_actions": {
+      "x": 0,
+      "y": 290
+    },
+    "box_resize": {
+      "x": 290,
+      "y": 290
+    },
+    "detail_panel": {
+      "x": 0,
+      "y": 60
+    },
+    "markdown_view": {
+      "x": 260,
+      "y": 0
+    },
+    "markdown": {
+      "x": 500,
+      "y": 0
+    },
+    "floating_panel": {
+      "x": 260,
+      "y": 120
+    },
+    "context_menu": {
+      "x": 0,
+      "y": 220
+    },
+    "file_menu": {
+      "x": 260,
+      "y": 220
+    },
+    "top_bar": {
+      "x": 500,
+      "y": 220
+    },
+    "file_actions": {
+      "x": 0,
+      "y": 0
+    },
+    "graph_client": {
+      "x": 280,
+      "y": 0
+    },
+    "web_server": {
+      "x": 0,
+      "y": 0
+    },
+    "graph_document": {
+      "x": 260,
+      "y": 0
+    },
+    "graph_report": {
+      "x": 540,
+      "y": -60
+    },
+    "graph_save": {
+      "x": 540,
+      "y": 80
+    },
+    "graph_validation": {
+      "x": 820,
+      "y": -60
+    },
+    "graph_file": {
+      "x": 820,
+      "y": 80
+    },
+    "system_dialogs": {
+      "x": 260,
+      "y": 160
+    },
+    "your_graphs": {
+      "x": 0,
+      "y": 0
+    },
+    "example": {
+      "x": 0,
+      "y": 140
+    },
+    "format": {
+      "x": 280,
+      "y": 70
+    },
+    "view_graph": {
+      "x": 0,
+      "y": 0
+    },
+    "server_settings": {
+      "x": 280,
+      "y": 0
+    },
+    "js_tests": {
+      "x": 0,
+      "y": 0
+    },
+    "py_tests": {
+      "x": 0,
+      "y": 140
+    }
+  },
+  "outside": {
+    "actions": {
+      "pointer_controls": {
+        "x": 290,
+        "y": -130
+      },
+      "graph_store": {
+        "x": 580,
+        "y": 10
+      },
+      "context_menu": {
+        "x": -260,
+        "y": 10
+      }
+    },
+    "panels": {
+      "graph_store": {
+        "x": 0,
+        "y": -80
+      },
+      "palette": {
+        "x": 540,
+        "y": 130
+      },
+      "selection_actions": {
+        "x": -260,
+        "y": 230
+      }
+    },
+    "model": {
+      "canvas_view": {
+        "x": -40,
+        "y": 280
+      },
+      "graph_client": {
+        "x": 170,
+        "y": 280
+      },
+      "js_tests": {
+        "x": 280,
+        "y": -130
+      },
+      "canvas_actions": {
+        "x": -270,
+        "y": 100
+      },
+      "detail_panel": {
+        "x": -270,
+        "y": 180
+      }
+    },
+    "drawing": {
+      "graph_store": {
+        "x": 10,
+        "y": 40
+      }
+    },
+    "editor": {
+      "js_tests": {
+        "x": 810,
+        "y": 50
+      }
+    }
+  }
+}
