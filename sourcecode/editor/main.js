@@ -72,7 +72,11 @@ function connectMouse({ viewport, canvas, actions, drags, labelEditor }) {
   watchPointer(element("canvas"), {
     getBoxes: () => canvas.boxes,
     getScale: () => viewport.scale,
+    onPress: () => actions.commitTyping(),
     onSelect: (id) => actions.select(id),
+    isInGroup: (id) => actions.isInGroup(id),
+    onToggle: (id) => actions.toggle(id),
+    onSelectInside: (rectangle) => actions.selectInside(rectangle),
     onDrag: (id, position, x, y) => drags.previewMove(id, position, x, y),
     onDrop: (id, position, x, y) => drags.keepMove(id, position, x, y),
     onEndDrag: (id, end, x, y) => drags.previewEnd(id, end, x, y),
@@ -123,7 +127,7 @@ function connectWindow(parts) {
   });
 }
 
-/** Ctrl+S saves, Ctrl+Z undoes, Delete removes and Home shows everything. */
+/** Ctrl+S saves, Ctrl+Z undoes, Ctrl+A selects all, Delete removes and Home fits. */
 function handleShortcut(event, { canvas, store, files, actions }) {
   const key = event.key.toLowerCase();
   const isCommand = (event.ctrlKey || event.metaKey) && !event.shiftKey;
@@ -137,6 +141,9 @@ function handleShortcut(event, { canvas, store, files, actions }) {
   } else if (isCommand && key === "z" && !isTyping) {
     event.preventDefault();
     store.undo();
+  } else if (isCommand && key === "a" && !isTyping) {
+    event.preventDefault();
+    actions.selectAll();
   } else if ((key === "delete" || key === "backspace") && !isTyping) {
     // Mac keyboards send Backspace for their delete key.
     event.preventDefault();

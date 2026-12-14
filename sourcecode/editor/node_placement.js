@@ -44,7 +44,9 @@ function placeFreeEnds(view, layout, boxes) {
     const other = boxes.get(connectors.get(connectorId)[end === "to" ? "from" : "to"]);
     const point = saved ?? besideBox(other, end, index);
 
-    boxes.set(id, { id, x: point.x, y: point.y, width: 0, height: 0, label: "", isFree: true });
+    boxes.set(id, {
+      id, connectorId, end, x: point.x, y: point.y, width: 0, height: 0, label: "", isFree: true,
+    });
   });
 }
 

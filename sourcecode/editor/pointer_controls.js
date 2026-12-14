@@ -1,5 +1,5 @@
 // Turns mouse actions on the drawing into selecting, dragging, resizing, panning,
-// zooming and opening.
+// zooming and opening. Shift with the mouse changes what is selected.
 
 const DRAG_THRESHOLD = 4;
 const ZOOM_SPEED = 0.0015;
@@ -11,7 +11,9 @@ const PIXELS_PER_LINE = 33;
  * @param {SVGSVGElement} svg The drawing.
  * @param {object} actions What to do:
  *     getBoxes() gives the boxes on screen, getScale() the zoom level,
- *     onSelect(id) takes null for empty space,
+ *     onPress() is called first, onSelect(id) takes null for empty space,
+ *     isInGroup(id) is true for one of several selected items,
+ *     onToggle(id) and onSelectInside(rectangle) change the selection,
  *     onDrag(id, position, x, y) shows a move, onDrop(id, position, x, y) keeps it,
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
@@ -23,6 +25,9 @@ export function watchPointer(svg, actions) {
   svg.addEventListener("pointerdown", (event) => handlePress(event, actions));
 
   svg.addEventListener("dblclick", (event) => {
+    if (event.shiftKey) {
+      return;
+    }
     const isOnLabel = event.target.closest("[data-label]") !== null;
     actions.onDoubleClick(findId(event), isOnLabel);
   });
@@ -47,38 +52,83 @@ function handlePress(event, actions) {
   }
   // Stops the browser from selecting page text while dragging.
   event.preventDefault();
+  actions.onPress();
   const id = findId(event);
 
-  // The open button works on a single click and does not select or drag.
-  if (event.target.closest("[data-open]") !== null) {
+  if (event.shiftKey) {
+    followSelectionBox(event, id, actions);
+  } else if (event.target.closest("[data-open]") !== null) {
+    // The open button works on a single click and does not select or drag.
     actions.onOpen(id);
-    return;
+  } else {
+    startDrag(event, id, actions);
   }
-  actions.onSelect(id);
+}
 
+/** Start dragging whatever is under the mouse. */
+function startDrag(event, id, actions) {
   const end = event.target.closest("[data-end]")?.getAttribute("data-end");
+  const edges = event.target.closest("[data-resize]")?.getAttribute("data-resize");
   if (end !== undefined) {
+    actions.onSelect(id);
     followEndDrag(event, id, end, actions);
     return;
   }
-
-  const edges = event.target.closest("[data-resize]")?.getAttribute("data-resize");
   if (edges !== undefined) {
+    actions.onSelect(id);
     followResize(event, id, edges, actions);
     return;
+  }
+
+  // Pressing on one of several selected items keeps them all, so they can be dragged.
+  const isInGroup = actions.isInGroup(id);
+  if (id !== null && !isInGroup) {
+    actions.onSelect(id);
   }
 
   // Nodes are dragged. Empty space, lines and stubs move the view.
   const box = actions.getBoxes().get(id);
   if (box === undefined) {
-    followPan(event, actions);
+    // A click on empty space, without moving, clears the selection.
+    followPan(event, actions, () => (id === null ? actions.onSelect(null) : null));
   } else {
-    followNodeDrag(event, box, actions);
+    followNodeDrag(event, box, actions, () => (isInGroup ? actions.onSelect(id) : null));
   }
 }
 
+/** Draw a selection rectangle. A click without movement adds or removes one item. */
+function followSelectionBox(start, id, actions) {
+  const outline = document.createElement("div");
+  outline.className = "selection-box";
+  const rectangle = (event) => ({
+    left: Math.min(start.clientX, event.clientX),
+    top: Math.min(start.clientY, event.clientY),
+    right: Math.max(start.clientX, event.clientX),
+    bottom: Math.max(start.clientY, event.clientY),
+  });
+
+  const move = (event) => {
+    const { left, top, right, bottom } = rectangle(event);
+    Object.assign(outline.style, {
+      left: `${left}px`, top: `${top}px`,
+      width: `${right - left}px`, height: `${bottom - top}px`,
+    });
+    document.body.append(outline);
+  };
+
+  followDrag(start, {
+    move,
+    drop: (event) => {
+      outline.remove();
+      actions.onSelectInside(rectangle(event));
+    },
+    cancel: () => outline.remove(),
+    click: () => (id === null ? null : actions.onToggle(id)),
+  });
+}
+
 /** Move a node along with the mouse. */
-function followNodeDrag(start, box, actions) {
+function followNodeDrag(start, box, actions, click) {
   const positionFor = (event) => ({
     x: Math.round(box.x + (event.clientX - start.clientX) / actions.getScale()),
     y: Math.round(box.y + (event.clientY - start.clientY) / actions.getScale()),
@@ -88,6 +138,7 @@ function followNodeDrag(start, box, actions) {
     move: (event) => actions.onDrag(box.id, positionFor(event), event.clientX, event.clientY),
     drop: (event) => actions.onDrop(box.id, positionFor(event), event.clientX, event.clientY),
     cancel: () => actions.onCancel(),
+    click,
   });
 }
 
@@ -115,7 +166,7 @@ function followEndDrag(start, id, end, actions) {
 }
 
 /** Move the view along with the mouse. */
-function followPan(start, actions) {
+function followPan(start, actions, click) {
   let last = start;
 
   const pan = (event) => {
@@ -123,11 +174,11 @@ function followPan(start, actions) {
     last = event;
   };
 
-  followDrag(start, { move: pan, drop: pan, cancel: () => {} });
+  followDrag(start, { move: pan, drop: pan, cancel: () => {}, click });
 }
 
-/** Follow the mouse until the button is released. A click without movement does nothing. */
-function followDrag(start, { move, drop, cancel }) {
+/** Follow the mouse until the button is released. Without movement it counts as a click. */
+function followDrag(start, { move, drop, cancel, click = () => {} }) {
   const listeners = new AbortController();
   let hasMoved = false;
 
@@ -145,6 +196,8 @@ function followDrag(start, { move, drop, cancel }) {
     listeners.abort();
     if (hasMoved) {
       (event.type === "pointerup" ? drop : cancel)(event);
+    } else if (event.type === "pointerup") {
+      click();
     }
   };
 

@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  addConnector, addNode, deleteItem, findItem, moveNode, setEnd, setLabel,
+  addConnector, addNode, deleteItem, deleteItems, findItem, moveNode, moveNodes, setEnd,
+  setLabel,
 } from "../sourcecode/editor/graph_edits.js";
-import { makeNested, moveIntoNode } from "../sourcecode/editor/nesting_edits.js";
+import { makeNested, moveIntoNode, moveNodesIntoNode } from "../sourcecode/editor/nesting_edits.js";
 
 const makeGraph = () => ({
   version: 1,
@@ -175,4 +176,24 @@ test("making a node nested twice changes nothing the second time", () => {
 
   assert.equal(findItem(once, "a").nested, true);
   assert.equal(makeNested(once, "a"), once);
+});
+
+test("several nodes move and are deleted together", () => {
+  const positions = new Map([["a", { x: 11, y: 12 }], ["b", { x: 13, y: 14 }]]);
+
+  const moved = moveNodes(makeGraph(), positions, viewPositions);
+  const deleted = deleteItems(moved, ["a", "b"]);
+
+  assert.deepEqual(moved.layout, { a: { x: 11, y: 12, z: 3 }, b: { x: 13, y: 14 } });
+  assert.deepEqual(deleted, { ...makeGraph(), nodes: [], connectors: [], layout: {} });
+});
+
+test("nodes moved into another keep their arrangement", () => {
+  const graph = makeGraph();
+  graph.nodes.push({ id: "box" });
+
+  const result = moveNodesIntoNode(graph, ["a", "b"], "box", viewPositions);
+
+  assert.deepEqual(result.layout.a, { x: 0, y: 0, z: 3 });
+  assert.deepEqual(result.layout.b, { x: 49, y: 58 });
 });

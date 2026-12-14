@@ -11,7 +11,7 @@ export class CanvasView {
   #pathElement;
   #view = null;
   #boxes = new Map();
-  #selectedId = null;
+  #selectedIds = new Set();
 
   /**
    * @param {SVGSVGElement} svg The drawing area.
@@ -32,8 +32,9 @@ export class CanvasView {
     return this.#boxes;
   }
 
-  get selectedId() {
-    return this.#selectedId;
+  /** The IDs of the selected nodes and connectors. */
+  get selectedIds() {
+    return this.#selectedIds;
   }
 
   /** The node being looked inside, or null at the top level. */
@@ -53,7 +54,7 @@ export class CanvasView {
 
   /** Draw given lines and boxes, such as a preview while dragging. */
   draw(connectors, boxes) {
-    drawGraph(this.#svg, connectors, boxes, { selectedId: this.#selectedId });
+    drawGraph(this.#svg, connectors, boxes, { selectedIds: this.#selectedIds });
   }
 
   /** Move to the remembered spot for this level. Call after render() when the level changed. */
@@ -66,10 +67,20 @@ export class CanvasView {
     this.#viewport.fit(this.#boxes);
   }
 
-  /** Highlight a node or connector, or nothing. */
-  select(id) {
-    this.#selectedId = id;
-    markSelected(this.#svg, id);
+  /** Highlight these nodes and connectors, and no others. */
+  select(ids) {
+    this.#selectedIds = new Set(ids);
+    markSelected(this.#svg, this.#selectedIds);
+  }
+
+  /** List the nodes and connectors that are completely inside a rectangle of the window. */
+  findIdsInside({ left, top, right, bottom }) {
+    const shapes = this.#svg.querySelectorAll(".node[data-id] rect.box, .connector path.line");
+    const isInside = (area) => area.left >= left && area.right <= right
+      && area.top >= top && area.bottom <= bottom;
+
+    return [...shapes].filter((shape) => isInside(shape.getBoundingClientRect()))
+      .map((shape) => shape.closest("[data-id]").getAttribute("data-id"));
   }
 
   /** Where the nodes of this level are now, by node ID. */
@@ -89,10 +100,10 @@ export class CanvasView {
       && y >= box.y && y <= box.y + box.height);
   }
 
-  /** Find a node at a position on the drawing, ignoring stubs and one given node. */
-  findNodeAt({ x, y }, ignoredId = null) {
+  /** Find a node at a position on the drawing, ignoring stubs and the given nodes. */
+  findNodeAt({ x, y }, ignoredIds = new Set()) {
     return [...this.#boxes.values()].findLast((box) => !box.isFree && !box.side
-      && box.id !== ignoredId
+      && !ignoredIds.has(box.id)
       && x >= box.x && x <= box.x + box.width
       && y >= box.y && y <= box.y + box.height);
   }

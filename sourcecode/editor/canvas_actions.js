@@ -2,7 +2,7 @@
 
 import { buildOpenAddress } from "./breadcrumb.js";
 import {
-  addConnector, addNode, deleteItem, findContents, findItem, setLabel,
+  addConnector, addNode, deleteItems, findContents, findItem, setLabel,
 } from "./graph_edits.js";
 import { makeNested } from "./nesting_edits.js";
 
@@ -30,12 +30,49 @@ export class CanvasActions {
     this.#viewport = viewport;
   }
 
-  /** Select a node or connector, or nothing. */
+  /** Keep any label that is being typed. */
+  commitTyping() {
+    this.#labelEditor.commit();
+  }
+
+  /** Select only this node or connector, or nothing. */
   select(id) {
     this.#labelEditor.commit();
 
     // Stubs stand for nodes elsewhere, so they cannot be selected.
-    this.#canvas.select(findItem(this.#store.graph, id) === undefined ? null : id);
+    const exists = findItem(this.#store.graph, id) !== undefined;
+    this.#canvas.select(exists ? [id] : []);
+  }
+
+  /** Add a node or connector to the selection, or take it out. */
+  toggle(id) {
+    if (findItem(this.#store.graph, id) === undefined) {
+      return;
+    }
+
+    const selected = new Set(this.#canvas.selectedIds);
+    if (!selected.delete(id)) {
+      selected.add(id);
+    }
+    this.#canvas.select(selected);
+  }
+
+  /** Add everything inside a rectangle of the window to the selection. */
+  selectInside(rectangle) {
+    const found = this.#canvas.findIdsInside(rectangle);
+    this.#canvas.select([...this.#canvas.selectedIds, ...found]);
+  }
+
+  /** Select everything on the current level. */
+  selectAll() {
+    this.#labelEditor.commit();
+    const { nodes, connectors } = this.#canvas.view;
+    this.#canvas.select([...nodes, ...connectors].map((item) => item.id));
+  }
+
+  /** True if a node is one of several selected items. */
+  isInGroup(id) {
+    return this.#canvas.selectedIds.size > 1 && this.#canvas.selectedIds.has(id);
   }
 
   /** Change a label. */
@@ -67,19 +104,17 @@ export class CanvasActions {
     this.select(added.id);
   }
 
-  /** Delete what is selected. A node with other nodes inside asks first. */
+  /** Delete what is selected. Nodes with other nodes inside ask first. */
   deleteSelected() {
-    const id = this.#canvas.selectedId;
-    const item = findItem(this.#store.graph, id);
-    if (item === undefined) {
-      return;
-    }
+    const graph = this.#store.graph;
+    const ids = [...this.#canvas.selectedIds];
+    const inside = ids.flatMap((id) => findContents(graph, id));
+    const count = new Set(inside.filter((id) => !ids.includes(id))).size;
 
-    const count = findContents(this.#store.graph, id).length;
-    const question = `Delete "${item.label ?? ""}" and the ${count} node(s) inside it?`;
-    if (count === 0 || window.confirm(question)) {
+    const question = `Delete the selection and the ${count} node(s) inside it?`;
+    if (ids.length > 0 && (count === 0 || window.confirm(question))) {
       this.select(null);
-      this.#store.apply(deleteItem(this.#store.graph, id));
+      this.#store.apply(deleteItems(this.#store.graph, ids));
     }
   }
 

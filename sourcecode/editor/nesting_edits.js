@@ -34,26 +34,59 @@ export function makeNested(graph, nodeId) {
  * @returns {object} The changed graph, or the same one if the move is not possible.
  */
 export function moveIntoNode(graph, nodeId, parentId, viewPositions) {
-  const node = graph.nodes.find((item) => item.id === nodeId);
-  const isInsideItself = parentId === nodeId || findContents(graph, nodeId).includes(parentId);
-  if (node === undefined || isInsideItself || (node.parent ?? null) === parentId) {
+  return moveNodesIntoNode(graph, [nodeId], parentId, viewPositions);
+}
+
+/**
+ * Move several nodes from one level into a node, keeping how they are arranged.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string[]} nodeIds The nodes to move. They share a parent.
+ * @param {?string} parentId The new surrounding node, or null for the top level.
+ * @param {Map<string, {x: number, y: number}>} viewPositions Where the view's nodes were.
+ * @returns {object} The changed graph, or the same one if nothing could move.
+ */
+export function moveNodesIntoNode(graph, nodeIds, parentId, viewPositions) {
+  const canMove = (node) => nodeIds.includes(node.id)
+    && (node.parent ?? null) !== parentId
+    && parentId !== node.id && !findContents(graph, node.id).includes(parentId);
+  const moving = graph.nodes.filter(canMove);
+  if (moving.length === 0) {
     return graph;
   }
 
-  const layout = pinPositions(graph.layout, viewPositions);
-  layout[nodeId] = { ...layout[nodeId], ...findSpotInside(graph, parentId) };
+  const layout = arrangeAt(graph, moving, findSpotInside(graph, parentId), viewPositions);
 
-  // The new surrounding node is nested now. The old one stays nested, even if now empty.
-  const { parent, ...rest } = node;
-  const changed = parentId === null ? rest : { ...rest, parent: parentId };
-  const nodes = graph.nodes.map((item) => {
-    if (item === node) {
-      return changed;
+  // The new surrounding node is nested now. The old ones stay nested, even if now empty.
+  const nestedIds = new Set([parentId, ...moving.map((node) => node.parent)]);
+  const nodes = graph.nodes.map((node) => {
+    if (moving.includes(node)) {
+      const { parent, ...rest } = node;
+      return parentId === null ? rest : { ...rest, parent: parentId };
     }
-    return item.id === parentId || item.id === parent ? { ...item, nested: true } : item;
+    return nestedIds.has(node.id) ? { ...node, nested: true } : node;
   });
 
-  return moveLooseLines({ ...graph, nodes, layout }, nodeId, parentId);
+  return moving.reduce(
+    (result, node) => moveLooseLines(result, node.id, parentId),
+    { ...graph, nodes, layout },
+  );
+}
+
+/** Give moved nodes positions at a new spot, in the same arrangement as before. */
+function arrangeAt(graph, moving, spot, viewPositions) {
+  const layout = pinPositions(graph.layout, viewPositions);
+  const places = moving.map((node) => layout[node.id] ?? { x: 0, y: 0 });
+  const left = Math.min(...places.map((place) => place.x));
+  const top = Math.min(...places.map((place) => place.y));
+
+  moving.forEach((node, index) => {
+    const x = spot.x + places[index].x - left;
+    const y = spot.y + places[index].y - top;
+    layout[node.id] = { ...layout[node.id], x, y };
+  });
+
+  return layout;
 }
 
 /**

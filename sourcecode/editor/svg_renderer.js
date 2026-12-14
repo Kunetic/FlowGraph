@@ -15,27 +15,27 @@ const RESIZE_ZONE = 8;
  * @param {SVGSVGElement} svg The element to draw in.
  * @param {object[]} connectors The lines of the view.
  * @param {Map<string, object>} boxes The boxes from placeNodes().
- * @param {{selectedId: ?string}} options What to highlight.
+ * @param {{selectedIds: Set<string>}} options What to highlight.
  */
-export function drawGraph(svg, connectors, boxes, { selectedId }) {
+export function drawGraph(svg, connectors, boxes, { selectedIds }) {
   svg.replaceChildren(createArrowHead());
 
   // Lines go behind the boxes. Their labels and handles go on top, to stay usable.
   const drawn = shapeConnectors(connectors, boxes).map(createConnector);
   const nodes = [...boxes.values()].filter((box) => !box.isFree).map(createNode);
   svg.append(...drawn.map((parts) => parts.line), ...nodes, ...drawn.map((parts) => parts.top));
-  markSelected(svg, selectedId);
+  markSelected(svg, selectedIds);
 }
 
 /**
- * Highlight one node or connector without redrawing.
+ * Highlight nodes and connectors without redrawing.
  *
  * @param {SVGSVGElement} svg The drawing.
- * @param {?string} selectedId What to highlight, or null for nothing.
+ * @param {Set<string>} selectedIds What to highlight.
  */
-export function markSelected(svg, selectedId) {
+export function markSelected(svg, selectedIds) {
   for (const element of svg.querySelectorAll("[data-id]")) {
-    element.classList.toggle("selected", element.getAttribute("data-id") === selectedId);
+    element.classList.toggle("selected", selectedIds.has(element.getAttribute("data-id")));
   }
 }
 

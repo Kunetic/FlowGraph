@@ -12,10 +12,24 @@
  * @returns {object} The changed graph.
  */
 export function moveNode(graph, nodeId, position, viewPositions) {
+  return moveNodes(graph, new Map([[nodeId, position]]), viewPositions);
+}
+
+/**
+ * Move several nodes at once.
+ *
+ * @param {object} graph The graph before the move.
+ * @param {Map<string, {x: number, y: number}>} positions Where each moved node goes.
+ * @param {Map<string, {x: number, y: number}>} viewPositions Where the view's nodes were.
+ * @returns {object} The changed graph.
+ */
+export function moveNodes(graph, positions, viewPositions) {
   const layout = pinPositions(graph.layout, viewPositions);
 
-  // Keep anything else saved for this node, such as its z.
-  layout[nodeId] = { ...layout[nodeId], x: position.x, y: position.y };
+  // Keep anything else saved for a node, such as its size.
+  for (const [id, { x, y }] of positions) {
+    layout[id] = { ...layout[id], x, y };
+  }
 
   return { ...graph, layout };
 }
@@ -104,14 +118,28 @@ export function setEnd(graph, connectorId, end, target, viewId, shown = {}) {
  * @returns {object} The changed graph.
  */
 export function deleteItem(graph, itemId) {
-  const removed = new Set([itemId, ...findContents(graph, itemId)]);
-  const parentId = graph.nodes.find((node) => node.id === itemId)?.parent;
+  return deleteItems(graph, [itemId]);
+}
+
+/**
+ * Delete several lines and nodes at once.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {Iterable<string>} itemIds The nodes and lines to delete.
+ * @returns {object} The changed graph.
+ */
+export function deleteItems(graph, itemIds) {
+  const ids = [...itemIds];
+  const removed = new Set(ids.flatMap((id) => [id, ...findContents(graph, id)]));
+  const parentIds = new Set(graph.nodes
+    .filter((node) => removed.has(node.id))
+    .map((node) => node.parent));
   const isAttached = (line) => [line.id, line.from, line.to, line.parent]
     .some((id) => removed.has(id));
 
   const nodes = graph.nodes
     .filter((node) => !removed.has(node.id))
-    .map((node) => (node.id === parentId ? { ...node, nested: true } : node));
+    .map((node) => (parentIds.has(node.id) ? { ...node, nested: true } : node));
   const connectors = graph.connectors.filter((line) => !isAttached(line));
 
   // Forget the positions of everything that is gone.

@@ -2,8 +2,8 @@
 
 import { findDropLevel, markDropLevel } from "./breadcrumb.js";
 import { resizeBox } from "./box_resize.js";
-import { findItem, moveNode, resizeNode, setEnd } from "./graph_edits.js";
-import { moveIntoNode } from "./nesting_edits.js";
+import { findItem, moveNodes, resizeNode, setEnd } from "./graph_edits.js";
+import { moveNodesIntoNode } from "./nesting_edits.js";
 
 export class DragActions {
   #store;
@@ -21,28 +21,33 @@ export class DragActions {
     this.#viewport = viewport;
   }
 
-  /** Show a node where it is being dragged, and what it would be dropped into. */
+  /** Show nodes where they are being dragged, and what they would be dropped into. */
   previewMove(nodeId, position, clientX, clientY) {
-    this.#previewBox(nodeId, position);
+    const moved = this.#findMoved(nodeId, position);
+    const boxes = new Map(this.#canvas.boxes);
+    for (const box of moved) {
+      boxes.set(box.id, box);
+    }
+    this.#canvas.draw(this.#canvas.view.connectors, boxes);
 
-    const { level, target } = this.#findDropTarget(nodeId, clientX, clientY);
+    const { level, target } = this.#findDropTarget(moved, clientX, clientY);
     markDropLevel(level);
     this.#canvas.markDropTarget(target?.id ?? null);
   }
 
-  /** Put a dragged node where it was dropped: on the path, into a node, or just moved. */
+  /** Put dragged nodes where they were dropped: on the path, into a node, or just moved. */
   keepMove(nodeId, position, clientX, clientY) {
     markDropLevel(undefined);
     if (findItem(this.#store.graph, nodeId) === undefined) {
       return;
     }
 
-    const { level, target } = this.#findDropTarget(nodeId, clientX, clientY);
+    const moved = this.#findMoved(nodeId, position);
+    const { level, target } = this.#findDropTarget(moved, clientX, clientY);
     const parentId = level !== undefined ? level : target?.id;
-    const positions = this.#canvas.findNodePositions();
     this.#store.apply(parentId === undefined
-      ? moveNode(this.#store.graph, nodeId, position, positions)
-      : moveIntoNode(this.#store.graph, nodeId, parentId, positions));
+      ? this.#moveOnThisLevel(moved)
+      : this.#moveToLevel(moved, parentId));
 
     // Clear the preview in case nothing changed.
     this.#canvas.render(this.#store.graph);
@@ -103,13 +108,50 @@ export class DragActions {
     this.#canvas.render(this.#store.graph);
   }
 
+  /** The boxes that move along with a dragged node, at their new places. */
+  #findMoved(nodeId, position) {
+    const { boxes, selectedIds } = this.#canvas;
+    const dragged = boxes.get(nodeId);
+    const dx = position.x - dragged.x;
+    const dy = position.y - dragged.y;
+
+    // A selected node takes the rest of the selection with it, including loose line ends.
+    const isMoving = (box) => (selectedIds.has(nodeId)
+      ? !box.side && selectedIds.has(box.connectorId ?? box.id)
+      : box.id === nodeId);
+
+    return [...boxes.values()].filter(isMoving)
+      .map((box) => ({ ...box, x: Math.round(box.x + dx), y: Math.round(box.y + dy) }));
+  }
+
   /** Find the path step or node under the mouse. */
-  #findDropTarget(nodeId, clientX, clientY) {
+  #findDropTarget(moved, clientX, clientY) {
     const level = findDropLevel(clientX, clientY);
     const point = this.#viewport.toDrawing(clientX, clientY);
-    const target = level === undefined ? this.#canvas.findNodeAt(point, nodeId) : undefined;
+    const movedIds = new Set(moved.map((box) => box.id));
+    const target = level === undefined ? this.#canvas.findNodeAt(point, movedIds) : undefined;
 
     return { level, target };
+  }
+
+  /** Save the new positions of moved nodes and loose line ends. */
+  #moveOnThisLevel(moved) {
+    const positions = new Map(moved.filter((box) => !box.isFree).map((box) => [box.id, box]));
+    const nodePositions = this.#canvas.findNodePositions();
+    const graph = moveNodes(this.#store.graph, positions, nodePositions);
+    const { viewId } = this.#canvas;
+
+    return moved.filter((box) => box.isFree).reduce((result, box) => (
+      setEnd(result, box.connectorId, box.end, { point: box }, viewId)
+    ), graph);
+  }
+
+  /** Move the dragged nodes to another level. */
+  #moveToLevel(moved, parentId) {
+    const nodeIds = moved.filter((box) => !box.isFree).map((box) => box.id);
+    const positions = this.#canvas.findNodePositions();
+
+    return moveNodesIntoNode(this.#store.graph, nodeIds, parentId, positions);
   }
 
   /** Draw the view with one box changed. */
