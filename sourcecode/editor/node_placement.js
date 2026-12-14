@@ -67,7 +67,7 @@ function placeStubs(stubs, nodeBoxes) {
 
 /** Make a box wide enough for its label. */
 function sizeBox(item, x, y) {
-  // A container also needs room for its marker.
+  // A container also needs room for its open button.
   const letters = item.label.length + (item.isContainer ? 2 : 0);
   const width = Math.max(BOX_WIDTH, letters * LETTER_WIDTH + 2 * PADDING);
 

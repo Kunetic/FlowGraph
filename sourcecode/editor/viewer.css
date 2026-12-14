@@ -12,7 +12,7 @@ body {
   color: #a61b1b;
 }
 
-.node rect {
+.node rect.box {
   fill: #eef2f7;
   stroke: #52606d;
 }
@@ -26,9 +26,8 @@ svg {
   overflow: visible;
 }
 
-/* The right side is kept free for the panel. */
 #toolbar {
-  padding: 8px 300px 8px 16px;
+  padding: 8px 16px;
 }
 
 #status {
@@ -36,34 +35,53 @@ svg {
   color: #a61b1b;
 }
 
-/* The panel stays in the corner while you scroll. */
-#panel {
-  position: fixed;
-  top: 8px;
-  right: 16px;
-  padding: 10px 12px;
-  background: #ffffff;
-  border: 1px solid #cbd2d9;
-  border-radius: 6px;
+/* The text field sits centered on the label being edited. */
+#label-editor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  font: inherit;
+  text-align: center;
+}
+
+[data-label] {
+  cursor: text;
+}
+
+.placeholder {
+  fill: transparent;
+}
+
+.open-button {
+  cursor: pointer;
+}
+
+.open-button rect {
+  fill: #ffffff;
+  stroke: #52606d;
+}
+
+.open-button:hover rect {
+  fill: #d9e2ec;
 }
 
 .node[data-id] {
   cursor: move;
 }
 
-.selected rect,
+.selected rect.box,
 .selected path.line {
   stroke: #1d6fd6;
   stroke-width: 3;
 }
 
 /* A thicker edge shows that a box can be opened. */
-.node.container rect {
+.node.container rect.box {
   stroke-width: 2.5;
 }
 
 /* Stubs stand for nodes outside the current view. */
-.node.stub rect {
+.node.stub rect.box {
   fill: none;
   stroke-dasharray: 5 4;
 }

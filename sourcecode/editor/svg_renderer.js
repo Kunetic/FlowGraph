@@ -5,6 +5,8 @@ import { shapeConnectors } from "./connector_shapes.js";
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const MARGIN = 60;
 const LABEL_LIFT = 9;
+const BUTTON_WIDTH = 18;
+const BUTTON_HEIGHT = 16;
 
 /**
  * Fill an SVG element with one view of the graph.
@@ -76,22 +78,54 @@ function createArrowHead() {
   return marker;
 }
 
-/** Make a box with its label. A container gets a marker and can be opened. */
+/** Make a box with its label. A container also gets a button to open it. */
 function createNode(box) {
   const kind = box.side ? "node stub" : box.isContainer ? "node container" : "node";
   const group = createElement("g", { class: kind });
   const rect = createElement("rect", {
-    x: box.x, y: box.y, width: box.width, height: box.height, rx: 6,
+    class: "box", x: box.x, y: box.y, width: box.width, height: box.height, rx: 6,
   });
-  const label = box.isContainer ? `${box.label} ▸` : box.label;
-  group.append(rect, createText(label, box.x + box.width / 2, box.y + box.height / 2));
+  const centerX = box.x + box.width / 2;
+  const centerY = box.y + box.height / 2;
+  group.append(rect);
 
-  // Stubs get no ID, so they cannot be selected.
-  if (!box.side) {
-    group.setAttribute("data-id", box.id);
+  // Stubs get no ID, so they cannot be selected or renamed.
+  if (box.side) {
+    group.append(createText(box.label, centerX, centerY));
+    return group;
+  }
+
+  group.setAttribute("data-id", box.id);
+  group.append(createLabel(box.label, centerX, centerY));
+  if (box.isContainer) {
+    group.append(createOpenButton(box));
   }
 
   return group;
+}
+
+/** Make a label that can be edited. An empty one still has a spot to double-click. */
+function createLabel(content, x, y) {
+  const label = content === ""
+    ? createElement("rect", { class: "placeholder", x: x - 30, y: y - 9, width: 60, height: 18 })
+    : createText(content, x, y);
+  label.setAttribute("data-label", "");
+
+  return label;
+}
+
+/** Make the small button in the corner that opens a container. */
+function createOpenButton(box) {
+  const button = createElement("g", { class: "open-button", "data-open": "" });
+  const x = box.x + box.width - BUTTON_WIDTH - 4;
+  const y = box.y + 4;
+
+  button.append(
+    createElement("rect", { x, y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, rx: 3 }),
+    createText("▸", x + BUTTON_WIDTH / 2, y + BUTTON_HEIGHT / 2),
+  );
+
+  return button;
 }
 
 /** Make a line with its arrow tips and optional label. */
@@ -111,7 +145,7 @@ function createConnector({ connector, path, labelX, labelY }) {
   }
 
   // The label sits just above the line, so it does not cover short lines.
-  group.append(clickArea, line, createText(connector.label ?? "", labelX, labelY - LABEL_LIFT));
+  group.append(clickArea, line, createLabel(connector.label ?? "", labelX, labelY - LABEL_LIFT));
 
   return group;
 }

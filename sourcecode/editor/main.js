@@ -5,15 +5,17 @@ import { buildOpenAddress, drawPath } from "./breadcrumb.js";
 import { fetchGraph, saveGraph } from "./graph_client.js";
 import { findItem, moveNode, setLabel } from "./graph_edits.js";
 import { GraphStore } from "./graph_store.js";
+import { LabelEditor } from "./label_editor.js";
 import { placeNodes } from "./node_placement.js";
 import { watchPointer } from "./pointer_controls.js";
-import { SidePanel } from "./side_panel.js";
 import { drawGraph, markSelected } from "./svg_renderer.js";
+import { Toolbar } from "./toolbar.js";
 import { buildView } from "./view_builder.js";
 
 const svg = document.getElementById("canvas");
 let store = null;
-let panel = null;
+let toolbar = null;
+let labelEditor = null;
 let view = null;
 let boxes = new Map();
 let selectedId = null;
@@ -31,18 +33,21 @@ async function startEditor() {
   store = new GraphStore(report.graph, report.fingerprint, saveGraph, refresh);
   connectControls();
   drawView(false);
-  panel.setUnsaved(false);
+  toolbar.setUnsaved(false);
   document.getElementById("toolbar").hidden = false;
 }
 
 /** Hook up the mouse, keyboard and buttons. */
 function connectControls() {
-  const elements = Object.fromEntries(["panel", "label", "save", "status"]
-    .map((id) => [id, document.getElementById(id)]));
-  panel = new SidePanel(elements, {
-    onLabel: (id, label) => store.apply(setLabel(store.graph, id, label)),
-    onSave: save,
-  });
+  const elements = {
+    save: document.getElementById("save"),
+    status: document.getElementById("status"),
+  };
+  toolbar = new Toolbar(elements, save);
+  labelEditor = new LabelEditor(
+    document.getElementById("label-editor"),
+    (id, label) => store.apply(setLabel(store.graph, id, label)),
+  );
 
   watchPointer(svg, {
     getBoxes: () => boxes,
@@ -50,6 +55,7 @@ function connectControls() {
     onDrag: previewMove,
     onDrop: keepMove,
     onCancel: () => drawView(true),
+    onDoubleClick: handleDoubleClick,
     onOpen: openNode,
   });
   watchWindow();
@@ -67,7 +73,7 @@ function watchWindow() {
   });
 
   window.addEventListener("beforeunload", (event) => {
-    panel.commit();
+    labelEditor.commit();
     if (store.hasUnsavedChanges) {
       event.preventDefault();
     }
@@ -104,19 +110,42 @@ function drawView(keepOrigin) {
 /** Bring the page up to date after the graph changed. */
 function refresh() {
   drawView(true);
-  panel.show(findItem(store.graph, selectedId));
-  panel.setUnsaved(store.hasUnsavedChanges);
+  toolbar.setUnsaved(store.hasUnsavedChanges);
 }
 
 /** Select a node or connector, or nothing. */
 function select(id) {
-  panel.commit();
-  panel.leaveField();
+  labelEditor.commit();
 
   // Stubs stand for nodes elsewhere, so they cannot be selected.
   selectedId = findItem(store.graph, id) === undefined ? null : id;
   markSelected(svg, selectedId);
-  panel.show(findItem(store.graph, selectedId));
+}
+
+/** A label is renamed. So is a line without one. Elsewhere, a container opens. */
+function handleDoubleClick(id, isOnLabel) {
+  const item = findItem(store.graph, id);
+  if (item === undefined) {
+    return;
+  }
+
+  const isBareLine = item.from !== undefined && !item.label;
+  if (isOnLabel || isBareLine) {
+    editLabel(item);
+  } else {
+    openNode(id);
+  }
+}
+
+/** Put the text field over the label of a node or connector. */
+function editLabel(item) {
+  const label = svg.querySelector(`[data-id="${CSS.escape(item.id)}"] [data-label]`);
+  const area = label.getBoundingClientRect();
+
+  labelEditor.open(item.id, item.label ?? "", {
+    x: area.x + area.width / 2 + window.scrollX,
+    y: area.y + area.height / 2 + window.scrollY,
+  });
 }
 
 /** Show a node where it is being dragged, without changing the graph yet. */
@@ -148,19 +177,19 @@ function openNode(nodeId) {
 
 /** Write the graph to the file and report any problem. */
 async function save() {
-  panel.commit();
-  panel.setStatus("");
+  labelEditor.commit();
+  toolbar.setStatus("");
 
   try {
     const result = await store.save();
     if (result?.status === "conflict") {
-      panel.setStatus("Not saved: the file changed on disk. "
+      toolbar.setStatus("Not saved: the file changed on disk. "
         + "Reload the page to get the new version. Your unsaved changes will be lost.");
     } else if (result?.status === "invalid") {
-      panel.setStatus(`Not saved: ${result.errors.join(" ")}`);
+      toolbar.setStatus(`Not saved: ${result.errors.join(" ")}`);
     }
   } catch (error) {
-    panel.setStatus(`Not saved: ${error.message}`);
+    toolbar.setStatus(`Not saved: ${error.message}`);
   }
 }
 

@@ -1,4 +1,4 @@
-// Turns mouse actions on the drawing into selecting, dragging and opening.
+// Turns mouse actions on the drawing into selecting, dragging, renaming and opening.
 
 const DRAG_THRESHOLD = 4;
 
@@ -9,7 +9,8 @@ const DRAG_THRESHOLD = 4;
  * @param {object} actions What to do:
  *     getBoxes() gives the boxes on screen, onSelect(id) takes null for empty space,
  *     onDrag(id, position) shows a move, onDrop(id, position) keeps it,
- *     onCancel() drops it, and onOpen(id) looks inside a node.
+ *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens,
+ *     and onOpen(id) looks inside a node.
  */
 export function watchPointer(svg, actions) {
   const findId = (event) => event.target.closest("[data-id]")?.getAttribute("data-id") ?? null;
@@ -22,6 +23,12 @@ export function watchPointer(svg, actions) {
     event.preventDefault();
 
     const id = findId(event);
+
+    // The open button works on a single click and does not select or drag.
+    if (event.target.closest("[data-open]") !== null) {
+      actions.onOpen(id);
+      return;
+    }
     actions.onSelect(id);
 
     // Only nodes can be dragged. Lines have no box.
@@ -31,7 +38,10 @@ export function watchPointer(svg, actions) {
     }
   });
 
-  svg.addEventListener("dblclick", (event) => actions.onOpen(findId(event)));
+  svg.addEventListener("dblclick", (event) => {
+    const isOnLabel = event.target.closest("[data-label]") !== null;
+    actions.onDoubleClick(findId(event), isOnLabel);
+  });
 }
 
 /** Follow the mouse until the button is released. */
