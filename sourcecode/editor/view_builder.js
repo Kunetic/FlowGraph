@@ -13,7 +13,7 @@
  */
 export function buildView(graph, openId) {
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
-  const containerIds = new Set(graph.nodes.map((node) => node.parent));
+  const parentIds = new Set(graph.nodes.map((node) => node.parent));
 
   // Fall back to the top level if the node no longer exists.
   const viewId = openId !== null && nodesById.has(openId) ? openId : null;
@@ -23,7 +23,7 @@ export function buildView(graph, openId) {
     .map((node) => ({
       id: node.id,
       label: node.label ?? "",
-      isContainer: containerIds.has(node.id),
+      isContainer: node.nested === true || parentIds.has(node.id),
     }));
 
   const routes = routeConnectors(graph.connectors, viewId, nodesById);

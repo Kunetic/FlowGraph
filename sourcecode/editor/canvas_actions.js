@@ -2,8 +2,9 @@
 
 import { buildOpenAddress } from "./breadcrumb.js";
 import {
-  addConnector, addNode, deleteItem, findContents, findItem, findSpotInside, setLabel,
+  addConnector, addNode, deleteItem, findContents, findItem, setLabel,
 } from "./graph_edits.js";
+import { makeNested } from "./nesting_edits.js";
 
 const NEW_NODE_LABEL = "Label";
 const NEW_NODE_OFFSET = { x: 60, y: 24 };
@@ -15,7 +16,6 @@ export class CanvasActions {
   #canvas;
   #labelEditor;
   #viewport;
-  #pendingNodeId = null;
 
   /**
    * @param {import("./graph_store.js").GraphStore} store
@@ -67,17 +67,6 @@ export class CanvasActions {
     this.select(added.id);
   }
 
-  /** After opening a node to show a new arrival, name it. Call once the view is drawn. */
-  continueNaming() {
-    const nodeId = this.#pendingNodeId;
-    this.#pendingNodeId = null;
-
-    if (nodeId !== null && this.#canvas.boxes.has(nodeId)) {
-      this.#canvas.fit();
-      this.#startNaming(nodeId);
-    }
-  }
-
   /** Delete what is selected. A node with other nodes inside asks first. */
   deleteSelected() {
     const id = this.#canvas.selectedId;
@@ -122,32 +111,37 @@ export class CanvasActions {
     this.#labelEditor.open(item.id, item.label ?? "", center, selectAll);
   }
 
-  /** Add a node. Dropped on another node, it goes inside and that node is opened. */
+  /** Add a node. Dropped on another node, that one becomes nested instead. */
   #addNode(point) {
     const target = this.#canvas.findNodeAt(point);
-    const position = target === undefined
-      ? { x: Math.round(point.x - NEW_NODE_OFFSET.x), y: Math.round(point.y - NEW_NODE_OFFSET.y) }
-      : findSpotInside(this.#store.graph, target.id);
+    if (target !== undefined) {
+      this.#nest(target.id);
+      return;
+    }
+
+    const position = {
+      x: Math.round(point.x - NEW_NODE_OFFSET.x),
+      y: Math.round(point.y - NEW_NODE_OFFSET.y),
+    };
     const added = addNode(this.#store.graph, {
-      parentId: target?.id ?? this.#canvas.viewId,
-      position,
-      viewPositions: this.#canvas.findNodePositions(),
+      parentId: this.#canvas.viewId, position, viewPositions: this.#canvas.findNodePositions(),
     });
     this.#store.apply(setLabel(added.graph, added.id, NEW_NODE_LABEL));
 
-    // A new node is named straight away, once it is on screen.
-    if (target === undefined) {
-      this.#startNaming(added.id);
-    } else {
-      this.#pendingNodeId = added.id;
-      this.open(target.id);
-    }
+    // A new node is named straight away.
+    this.select(added.id);
+    this.#editLabel(findItem(this.#store.graph, added.id), true);
   }
 
-  /** Select a new node and type its name. */
-  #startNaming(nodeId) {
+  /** Give a node an empty graph of its own, and ask for a name if it has none. */
+  #nest(nodeId) {
+    this.#store.apply(makeNested(this.#store.graph, nodeId));
     this.select(nodeId);
-    this.#editLabel(findItem(this.#store.graph, nodeId), true);
+
+    const node = findItem(this.#store.graph, nodeId);
+    if (!node.label) {
+      this.#editLabel(node);
+    }
   }
 
   /** Make a line. Dropped on a node, it starts there and the arrow end is free. */

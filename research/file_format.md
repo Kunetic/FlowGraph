@@ -20,6 +20,7 @@ A flow-graph is one JSON file.
 | `label`  | no       | Text                                    |
 | `meta`   | no       | Object, put anything you like in it     |
 | `parent` | no       | ID of the node that contains this one   |
+| `nested` | no       | `true` if it holds a graph, even an empty one. A node with children is nested anyway. |
 
 ## Connector
 

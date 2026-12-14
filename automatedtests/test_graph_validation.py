@@ -117,6 +117,15 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["layout"]["editor"]["width"] = 0
         self.assert_error("width")
 
+    def test_nested_flag(self) -> None:
+        """A node can be marked as nested, with true or false only."""
+
+        self.graph["nodes"][0]["nested"] = True
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+        self.graph["nodes"][0]["nested"] = "yes"
+        self.assert_error("nested")
+
     def test_duplicate_id(self) -> None:
         """A node and a connector cannot share an ID."""
 

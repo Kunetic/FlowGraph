@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  addConnector, addNode, deleteItem, findItem, moveIntoNode, moveNode, setEnd, setLabel,
+  addConnector, addNode, deleteItem, findItem, moveNode, setEnd, setLabel,
 } from "../sourcecode/editor/graph_edits.js";
+import { makeNested, moveIntoNode } from "../sourcecode/editor/nesting_edits.js";
 
 const makeGraph = () => ({
   version: 1,
@@ -156,4 +157,22 @@ test("a loose line follows its node to the new level", () => {
 
   assert.equal(findItem(result, "c").parent, "b");
   assert.equal(Object.hasOwn(result.layout, "c"), false);
+});
+
+test("a node stays nested when its last child leaves or is deleted", () => {
+  const graph = makeGraph();
+  graph.nodes[1].parent = "a";
+
+  const movedOut = moveIntoNode(graph, "b", null, new Map());
+  const deleted = deleteItem(graph, "b");
+
+  assert.equal(findItem(movedOut, "a").nested, true);
+  assert.equal(findItem(deleted, "a").nested, true);
+});
+
+test("making a node nested twice changes nothing the second time", () => {
+  const once = makeNested(makeGraph(), "a");
+
+  assert.equal(findItem(once, "a").nested, true);
+  assert.equal(makeNested(once, "a"), once);
 });

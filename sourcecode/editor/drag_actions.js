@@ -2,7 +2,8 @@
 
 import { findDropLevel, markDropLevel } from "./breadcrumb.js";
 import { resizeBox } from "./box_resize.js";
-import { findItem, moveIntoNode, moveNode, resizeNode, setEnd } from "./graph_edits.js";
+import { findItem, moveNode, resizeNode, setEnd } from "./graph_edits.js";
+import { moveIntoNode } from "./nesting_edits.js";
 
 export class DragActions {
   #store;

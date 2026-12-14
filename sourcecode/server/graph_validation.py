@@ -11,7 +11,7 @@ FORMAT_VERSION = 1
 ARROW_VALUES = ("both", "none")
 
 TOP_FIELDS = ("version", "nodes", "connectors", "layout")
-NODE_FIELDS = ("id", "label", "meta", "parent")
+NODE_FIELDS = ("id", "label", "meta", "parent", "nested")
 CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent")
 CONNECTOR_ENDS = ("from", "to")
 POSITION_FIELDS = ("x", "y", "z")
@@ -248,12 +248,19 @@ def _is_size(value: object) -> bool:
     return _is_number(value) and value > 0
 
 
+def _is_flag(value: object) -> bool:
+    """Check for true or false."""
+
+    return isinstance(value, bool)
+
+
 # Each field name, how to check its value, and what to tell the user.
 FIELD_RULES = {
     "id": (_is_name, "non-empty text"),
     "from": (_is_name, "non-empty text"),
     "to": (_is_name, "non-empty text"),
     "parent": (_is_name, "non-empty text"),
+    "nested": (_is_flag, "true or false"),
     "label": (_is_text, "text"),
     "meta": (_is_object, "an object"),
     "arrow": (_is_arrow, "\"both\" or \"none\""),

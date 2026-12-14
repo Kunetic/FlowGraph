@@ -113,7 +113,6 @@ function connectWindow(parts) {
     actions.select(null);
     canvas.render(store.graph);
     canvas.restoreCamera();
-    actions.continueNaming();
   });
 
   window.addEventListener("beforeunload", (event) => {
