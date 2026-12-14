@@ -7,7 +7,9 @@ import {
   addConnector, addNode, deleteItem, deleteItems, findItem, moveNode, moveNodes, setEnd,
   setLabel,
 } from "../sourcecode/editor/graph_edits.js";
-import { makeNested, moveIntoNode, moveNodesIntoNode } from "../sourcecode/editor/nesting_edits.js";
+import {
+  deleteContents, groupNodes, makeNested, moveIntoNode, moveNodesIntoNode, unpackNode,
+} from "../sourcecode/editor/nesting_edits.js";
 
 const makeGraph = () => ({
   version: 1,
@@ -196,4 +198,49 @@ test("nodes moved into another keep their arrangement", () => {
 
   assert.deepEqual(result.layout.a, { x: 0, y: 0, z: 3 });
   assert.deepEqual(result.layout.b, { x: 49, y: 58 });
+});
+
+/** A node "a" holding two nodes and a loose line. */
+function makeNestedGraph() {
+  return {
+    version: 1,
+    nodes: [{ id: "a", nested: true }, { id: "p", parent: "a" }, { id: "q", parent: "a" }],
+    connectors: [{ id: "in", from: "p", to: "q" }, { id: "loose", from: "p", parent: "a" }],
+    layout: { a: { x: 100, y: 100 }, loose: { to: { x: 5, y: 7 } } },
+  };
+}
+
+test("unpacking puts the contents below the node in the same arrangement", () => {
+  const where = {
+    viewPositions: new Map([["a", { x: 100, y: 100 }]]),
+    nodeBox: { x: 100, y: 100, height: 48 },
+    contentPositions: new Map([["p", { x: 0, y: 0 }], ["q", { x: 200, y: 10 }]]),
+  };
+
+  const result = unpackNode(makeNestedGraph(), "a", where);
+
+  assert.deepEqual(result.nodes, [{ id: "a" }, { id: "p" }, { id: "q" }]);
+  assert.deepEqual(result.layout.p, { x: 100, y: 208 });
+  assert.deepEqual(result.layout.q, { x: 300, y: 218 });
+  assert.deepEqual(findItem(result, "loose"), { id: "loose", from: "p", parent: null });
+  assert.deepEqual(result.layout.loose, { to: { x: 105, y: 215 } });
+});
+
+test("deleting a sub-graph leaves an ordinary node", () => {
+  const result = deleteContents(makeNestedGraph(), "a");
+
+  assert.deepEqual(result.nodes, [{ id: "a" }]);
+  assert.deepEqual(result.connectors, []);
+  assert.deepEqual(result.layout, { a: { x: 100, y: 100 } });
+});
+
+test("grouping puts nodes into a new node where they were", () => {
+  const where = { viewId: null, viewPositions };
+
+  const { graph, id } = groupNodes(makeGraph(), ["a", "b"], where);
+
+  assert.deepEqual(findItem(graph, id), { id, nested: true });
+  assert.deepEqual(graph.layout[id], { x: 1, y: 2 });
+  assert.equal(findItem(graph, "a").parent, id);
+  assert.deepEqual(graph.layout.b, { x: 49, y: 58 });
 });

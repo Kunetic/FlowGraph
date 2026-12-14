@@ -1,7 +1,7 @@
 // Changes to what is inside what: moving nodes into and out of other nodes.
 // Each one returns a new graph and leaves the old one alone.
 
-import { findContents, pinPositions } from "./graph_edits.js";
+import { addNode, deleteItems, findContents, pinPositions } from "./graph_edits.js";
 
 const NODE_HEIGHT = 48;
 const NODE_GAP = 60;
@@ -21,6 +21,84 @@ export function makeNested(graph, nodeId) {
   const nodes = graph.nodes.map((item) => (item === node ? { ...node, nested: true } : item));
 
   return { ...graph, nodes };
+}
+
+/**
+ * Move a node's contents to the node's own level, just below it. The node becomes ordinary.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string} nodeId The node to unpack.
+ * @param {{viewPositions: Map<string, {x: number, y: number}>,
+ *     nodeBox: {x: number, y: number, height: number},
+ *     contentPositions: Map<string, {x: number, y: number}>}} where Where things are shown.
+ * @returns {object} The changed graph.
+ */
+export function unpackNode(graph, nodeId, { viewPositions, nodeBox, contentPositions }) {
+  const node = graph.nodes.find((item) => item.id === nodeId);
+  const level = node.parent ?? null;
+
+  // How far everything moves, from inside the node to the spot below it.
+  const places = contentPositions.size > 0 ? [...contentPositions.values()] : [{ x: 0, y: 0 }];
+  const dx = nodeBox.x - Math.min(...places.map((place) => place.x));
+  const dy = nodeBox.y + nodeBox.height + NODE_GAP - Math.min(...places.map((place) => place.y));
+
+  const layout = pinPositions(graph.layout, viewPositions);
+  for (const [id, { x, y }] of contentPositions) {
+    layout[id] = { ...layout[id], x: x + dx, y: y + dy };
+  }
+  const nodes = graph.nodes.map((item) => {
+    if (item === node) {
+      const { nested, ...ordinary } = item;
+      return ordinary;
+    }
+    return item.parent === nodeId ? withParent(item, level) : item;
+  });
+
+  const lines = raiseLooseLines(graph, nodeId, level, { dx, dy });
+
+  return { ...graph, nodes, ...lines, layout: { ...layout, ...lines.layout } };
+}
+
+/**
+ * Delete everything inside a node. The node becomes ordinary.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string} nodeId The node to empty.
+ * @returns {object} The changed graph.
+ */
+export function deleteContents(graph, nodeId) {
+  const children = graph.nodes.filter((node) => node.parent === nodeId).map((node) => node.id);
+  const emptied = deleteItems(graph, children);
+
+  // Loose lines that were drawn inside go too.
+  const gone = emptied.connectors.filter((line) => line.parent === nodeId).map((line) => line.id);
+  const result = deleteItems(emptied, gone);
+  const nodes = result.nodes.map((node) => {
+    const { nested, ...ordinary } = node;
+    return node.id === nodeId ? ordinary : node;
+  });
+
+  return { ...result, nodes };
+}
+
+/**
+ * Put nodes into a new nested node, placed where they were.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string[]} nodeIds Nodes on the same level.
+ * @param {{viewId: ?string, viewPositions: Map<string, {x: number, y: number}>}} where
+ * @returns {{graph: object, id: string}} The changed graph and the new node's ID.
+ */
+export function groupNodes(graph, nodeIds, { viewId, viewPositions }) {
+  const places = nodeIds.map((id) => viewPositions.get(id));
+  const position = {
+    x: Math.min(...places.map((place) => place.x)),
+    y: Math.min(...places.map((place) => place.y)),
+  };
+  const added = addNode(graph, { parentId: viewId, position, viewPositions });
+  const nested = makeNested(added.graph, added.id);
+
+  return { graph: moveNodesIntoNode(nested, nodeIds, added.id, viewPositions), id: added.id };
 }
 
 /**
@@ -108,6 +186,39 @@ export function findSpotInside(graph, parentId) {
   const bottoms = saved.map((position) => position.y + (position.height ?? NODE_HEIGHT));
 
   return { x: Math.min(...saved.map((p) => p.x)), y: Math.max(...bottoms) + NODE_GAP };
+}
+
+/** Give a node a new surrounding node, or none at the top level. */
+function withParent(node, parentId) {
+  const { parent, ...rest } = node;
+
+  return parentId === null ? rest : { ...rest, parent: parentId };
+}
+
+/** Move the free ends that were drawn inside a node along with its unpacked contents. */
+function raiseLooseLines(graph, nodeId, level, { dx, dy }) {
+  const parentOf = new Map(graph.nodes.map((node) => [node.id, node.parent ?? null]));
+  const homeOf = (line) => (line.parent !== undefined
+    ? line.parent
+    : parentOf.get(line.from ?? line.to) ?? null);
+  const layout = {};
+
+  // Saved points move by the same distance as the nodes did.
+  const connectors = graph.connectors.map((line) => {
+    const isLoose = line.from === undefined || line.to === undefined;
+    if (!isLoose || homeOf(line) !== nodeId) {
+      return line;
+    }
+    const points = Object.entries(graph.layout?.[line.id] ?? {});
+    if (points.length > 0) {
+      layout[line.id] = Object.fromEntries(
+        points.map(([end, { x, y }]) => [end, { x: x + dx, y: y + dy }]),
+      );
+    }
+    return { ...line, parent: level };
+  });
+
+  return { connectors, layout };
 }
 
 /** Lines with a free end follow their node to its new level. */

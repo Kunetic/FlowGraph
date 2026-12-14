@@ -56,12 +56,19 @@ body {
   cursor: pointer;
 }
 
-/* The menu drops down from the button, over the drawing. */
+/* The file menu drops down from its button. The right click menu appears at the mouse. */
 #menu {
   position: absolute;
   top: 100%;
   left: 8px;
-  z-index: 2;
+}
+
+#context-menu {
+  position: fixed;
+}
+
+.popup-menu {
+  z-index: 4;
   min-width: 200px;
   margin: 0;
   padding: 4px 0;
@@ -71,7 +78,7 @@ body {
   box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
 }
 
-#menu button {
+.popup-menu button {
   display: flex;
   justify-content: space-between;
   gap: 24px;
@@ -84,12 +91,12 @@ body {
   cursor: pointer;
 }
 
-#menu button:hover,
-#menu button:focus-visible {
+.popup-menu button:hover,
+.popup-menu button:focus-visible {
   background: #d9e2ec;
 }
 
-#menu kbd {
+.popup-menu kbd {
   font: inherit;
   color: #627d98;
 }
@@ -157,8 +164,19 @@ body {
   stroke-width: 2;
 }
 
+/* The path reads as plain text. A button outline shows what can be clicked. */
 #path a {
-  padding: 8px;
+  padding: 4px 8px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+#path a:hover,
+#path a:focus-visible {
+  background: #ffffff;
+  border-color: #9aa5b1;
 }
 
 #path a.drop-target {

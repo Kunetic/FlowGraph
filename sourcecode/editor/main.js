@@ -11,6 +11,7 @@ import { GraphStore } from "./graph_store.js";
 import { LabelEditor } from "./label_editor.js";
 import { watchPalette } from "./palette.js";
 import { watchPointer } from "./pointer_controls.js";
+import { SelectionActions } from "./selection_actions.js";
 import { TopBar } from "./top_bar.js";
 import { Viewport } from "./viewport.js";
 
@@ -63,12 +64,13 @@ function createParts(report) {
   });
 
   const drags = new DragActions(store, canvas, viewport);
+  const menus = new SelectionActions(store, canvas, actions);
 
-  return { viewport, canvas, store, labelEditor, actions, drags, topBar, files };
+  return { viewport, canvas, store, labelEditor, actions, drags, menus, topBar, files };
 }
 
 /** Hook up selecting, dragging, panning and zooming. */
-function connectMouse({ viewport, canvas, actions, drags, labelEditor }) {
+function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor }) {
   watchPointer(element("canvas"), {
     getBoxes: () => canvas.boxes,
     getScale: () => viewport.scale,
@@ -86,6 +88,7 @@ function connectMouse({ viewport, canvas, actions, drags, labelEditor }) {
     onCancel: () => drags.cancel(),
     onDoubleClick: (id, isOnLabel) => actions.handleDoubleClick(id, isOnLabel),
     onOpen: (id) => actions.open(id),
+    onContextMenu: (id, x, y) => menus.showMenu(id, x, y),
     onPan: (dx, dy) => viewport.pan(dx, dy),
     onZoom: (clientX, clientY, factor) => {
       // The text field would no longer sit on its label.

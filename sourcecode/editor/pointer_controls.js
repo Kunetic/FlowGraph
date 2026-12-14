@@ -1,5 +1,6 @@
 // Turns mouse actions on the drawing into selecting, dragging, resizing, panning,
 // zooming and opening. Shift with the mouse changes what is selected.
+// The right button opens a menu.
 
 const DRAG_THRESHOLD = 4;
 const ZOOM_SPEED = 0.0015;
@@ -19,6 +20,7 @@ const PIXELS_PER_LINE = 33;
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
  *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
+ *     onContextMenu(id, x, y) shows the right click menu,
  *     and onZoom(clientX, clientY, factor) zooms.
  */
 export function watchPointer(svg, actions) {
@@ -30,6 +32,12 @@ export function watchPointer(svg, actions) {
     }
     const isOnLabel = event.target.closest("[data-label]") !== null;
     actions.onDoubleClick(findId(event), isOnLabel);
+  });
+
+  // Our own menu replaces the browser's.
+  svg.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    actions.onContextMenu(findId(event), event.clientX, event.clientY);
   });
 
   // Not passive, so the page itself does not scroll or zoom.
@@ -47,7 +55,8 @@ function findId(event) {
 
 /** Decide what pressing the left button starts. */
 function handlePress(event, actions) {
-  if (event.button !== 0) {
+  // On a Mac, Ctrl with a click is a right click.
+  if (event.button !== 0 || event.ctrlKey) {
     return;
   }
   // Stops the browser from selecting page text while dragging.

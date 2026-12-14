@@ -164,8 +164,13 @@ export class CanvasActions {
     this.#store.apply(setLabel(added.graph, added.id, NEW_NODE_LABEL));
 
     // A new node is named straight away.
-    this.select(added.id);
-    this.#editLabel(findItem(this.#store.graph, added.id), true);
+    this.startNaming(added.id);
+  }
+
+  /** Select a new node and type its name. */
+  startNaming(nodeId) {
+    this.select(nodeId);
+    this.#editLabel(findItem(this.#store.graph, nodeId), true);
   }
 
   /** Give a node an empty graph of its own, and ask for a name if it has none. */
