@@ -4,6 +4,8 @@
 // There is one stub per outside node: on the left if it sends anything in, else on the right.
 // A line with a free end is only shown on the level it belongs to.
 
+import { shortenLabel } from "./labels.js";
+
 /**
  * Build the contents of one view.
  *
@@ -23,9 +25,10 @@ export function buildView(graph, openId) {
     .filter((node) => (node.parent ?? null) === viewId)
     .map((node) => ({
       id: node.id,
-      label: node.label ?? "",
+      label: shortenLabel(node.label ?? ""),
       isContainer: node.nested === true || parentIds.has(node.id),
-    }));
+    }))
+    .map((node) => ({ ...node, icons: listIcons(nodesById.get(node.id), node.isContainer) }));
 
   const { stubs, ...routes } = routeConnectors(graph.connectors, viewId, nodesById);
 
@@ -36,6 +39,15 @@ export function buildView(graph, openId) {
     : stub));
 
   return { nodes, ...routes, stubs: placed, path: findPath(viewId, nodesById) };
+}
+
+/** The icons under a node's title: one per attachment, and one for a nested graph. */
+function listIcons(node, isContainer) {
+  const icons = (node.attachments ?? []).map((item, index) => (
+    { kind: item.type === "text" ? "text" : "unknown", index }
+  ));
+
+  return isContainer ? [...icons, { kind: "graph" }] : icons;
 }
 
 /** Choose the lines of a view, and add stubs and free ends for them. */
@@ -63,7 +75,8 @@ function routeConnectors(connectors, viewId, nodesById) {
       }
       return findVisibleId(nodeId, viewId, nodesById) ?? addStub(stubs, side, nodeId, nodesById);
     };
-    routed.push({ ...connector, from: place("from", "left"), to: place("to", "right") });
+    const label = shortenLabel(connector.label ?? "");
+    routed.push({ ...connector, label, from: place("from", "left"), to: place("to", "right") });
   }
 
   return { connectors: routed, stubs: [...stubs.values()], freeEnds };
@@ -126,5 +139,5 @@ function findPath(viewId, nodesById) {
 
 /** Give a node a readable name for places where a blank would be confusing. */
 function nameNode(node) {
-  return node.label || "(unnamed)";
+  return shortenLabel(node.label || "(unnamed)");
 }

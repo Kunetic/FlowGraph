@@ -1,5 +1,7 @@
 // The math for resizing a box by dragging one of its edges or corners.
 
+import { findIconHeight } from "./icon_layout.js";
+
 /**
  * Work out a box's new rectangle.
  * The opposite edge stays put, and the box never gets smaller than its minimum.
@@ -24,12 +26,16 @@ export function resizeBox(box, edges, dx, dy) {
   if (edges.includes("e")) {
     right = Math.max(right + dx, left + box.minWidth);
   }
+  // A narrower box needs more rows for its icons, so it may have to be taller.
+  const count = box.icons?.length ?? 0;
+  const minHeight = count > 0 ? findIconHeight(count, right - left) : box.minHeight;
   if (edges.includes("n")) {
-    top = Math.min(top + dy, bottom - box.minHeight);
+    top = Math.min(top + dy, bottom - minHeight);
   }
   if (edges.includes("s")) {
-    bottom = Math.max(bottom + dy, top + box.minHeight);
+    bottom += dy;
   }
+  bottom = Math.max(bottom, top + minHeight);
 
   return {
     x: Math.round(left),

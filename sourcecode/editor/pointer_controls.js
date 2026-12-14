@@ -21,7 +21,7 @@ const IS_MAC = navigator.platform.startsWith("Mac");
  *     onDrag(id, position, x, y) shows a move, onDrop(id, position, x, y) keeps it,
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
- *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens,
+ *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens, onSelectIcon(id, index) selects a decoration,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
  *     onContextMenu(id, x, y) shows the right click menu,
  *     and onZoom(clientX, clientY, factor) zooms.
@@ -30,7 +30,8 @@ export function watchPointer(svg, actions) {
   svg.addEventListener("pointerdown", (event) => handlePress(event, actions));
 
   svg.addEventListener("dblclick", (event) => {
-    if (isAddingToSelection(event)) {
+    // Icons act on a single click.
+    if (isAddingToSelection(event) || event.target.closest("[data-icon]") !== null) {
       return;
     }
     const isOnLabel = event.target.closest("[data-label]") !== null;
@@ -53,6 +54,13 @@ function findId(event) {
   return event.target.closest("[data-id]")?.getAttribute("data-id") ?? null;
 }
 
+/** Find which of a node's attachments has its icon under the mouse, if any. */
+function findIconIndex(event) {
+  const index = event.target.closest("[data-index]")?.getAttribute("data-index");
+
+  return index === undefined ? undefined : Number(index);
+}
+
 /** Check for the keys that mean "add to what is selected". */
 function isAddingToSelection(event) {
   return event.shiftKey || (IS_MAC ? event.metaKey : event.ctrlKey);
@@ -71,7 +79,8 @@ function handlePress(event, actions) {
   const id = findId(event);
 
   if (isRight) {
-    const openMenu = () => actions.onContextMenu(id, event.clientX, event.clientY);
+    const index = findIconIndex(event);
+    const openMenu = () => actions.onContextMenu(id, event.clientX, event.clientY, index);
     followPan(event, actions, openMenu);
   } else if (isAddingToSelection(event)) {
     followSelectionBox(event, actions, {
@@ -104,6 +113,14 @@ function startDrag(event, id, actions) {
   if (edges !== undefined) {
     actions.onSelect(id);
     followResize(event, id, edges, actions);
+    return;
+  }
+
+  // A click on an icon selects just the icon. Dragging it moves the node.
+  const index = findIconIndex(event);
+  if (index !== undefined) {
+    const click = () => actions.onSelectIcon(id, index);
+    followNodeDrag(event, actions.getBoxes().get(id), actions, click);
     return;
   }
 

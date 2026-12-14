@@ -1,8 +1,11 @@
 // Works out where every box of a view goes and how big it is.
+// A node with decorations is taller, to make room for their icons.
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
 // Stubs for outside nodes stand to the left and right of everything else, until moved.
 // The free end of a line is a box without size.
+
+import { findIconHeight } from "./icon_layout.js";
 
 const BOX_WIDTH = 120;
 const BOX_HEIGHT = 48;
@@ -106,13 +109,15 @@ function placeStubs(stubs, nodeBoxes) {
 
 /** Make a box of the saved size, or a standard one that is wide enough for its label. */
 function sizeBox(item, x, y, saved = {}) {
-  // A container also needs room for its open button.
-  const letters = item.label.length + (item.isContainer ? 2 : 0);
-  const labelWidth = letters * LETTER_WIDTH + 2 * PADDING;
+  const labelWidth = item.label.length * LETTER_WIDTH + 2 * PADDING;
   const minWidth = Math.max(MINIMUM_WIDTH, labelWidth);
 
   const width = Math.max(minWidth, saved.width ?? BOX_WIDTH);
-  const height = Math.max(MINIMUM_HEIGHT, saved.height ?? BOX_HEIGHT);
 
-  return { ...item, x, y, width, height, minWidth, minHeight: MINIMUM_HEIGHT };
+  const count = item.icons?.length ?? 0;
+  const minHeight = count > 0 ? findIconHeight(count, width) : MINIMUM_HEIGHT;
+  const usualHeight = count > 0 ? minHeight : BOX_HEIGHT;
+  const height = Math.max(minHeight, saved.height ?? usualHeight);
+
+  return { ...item, x, y, width, height, minWidth, minHeight };
 }

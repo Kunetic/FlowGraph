@@ -4,6 +4,7 @@
 import { CanvasActions } from "./canvas_actions.js";
 import { CanvasView } from "./canvas_view.js";
 import { ClipboardActions } from "./clipboard_actions.js";
+import { DetailPanel } from "./detail_panel.js";
 import { DragActions } from "./drag_actions.js";
 import { FileActions } from "./file_actions.js";
 import { FileMenu } from "./file_menu.js";
@@ -50,7 +51,13 @@ function createParts(report) {
   const store = new GraphStore(report.graph, report.fingerprint, saveGraph, () => {
     canvas.render(store.graph);
     topBar.setUnsaved(store.hasUnsavedChanges);
+    details.refresh();
   });
+  const details = new DetailPanel(element("details"), store, () => canvas.select([]));
+  // The panel is open exactly while a decoration is selected.
+  canvas.watchIcon((icon) => (icon === null
+    ? details.close()
+    : details.show(icon.nodeId, icon.index)));
   const labelEditor = new LabelEditor(element("label-editor"), (id, label) => {
     actions.rename(id, label);
   });
@@ -70,12 +77,12 @@ function createParts(report) {
   clipboard.watch();
 
   return {
-    viewport, canvas, store, labelEditor, actions, drags, menus, clipboard, topBar, files,
+    viewport, canvas, store, labelEditor, actions, drags, menus, clipboard, topBar, files, details,
   };
 }
 
 /** Hook up selecting, dragging, panning and zooming. */
-function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor }) {
+function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor, details }) {
   watchPointer(element("canvas"), {
     getBoxes: () => canvas.boxes,
     getScale: () => viewport.scale,
@@ -93,7 +100,8 @@ function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor }) 
     onCancel: () => drags.cancel(),
     onDoubleClick: (id, isOnLabel) => actions.handleDoubleClick(id, isOnLabel),
     onOpen: (id) => actions.open(id),
-    onContextMenu: (id, x, y) => menus.showMenu(id, x, y),
+    onSelectIcon: (id, index) => actions.selectIcon(id, index),
+    onContextMenu: (...where) => menus.showMenu(...where),
     onPan: (dx, dy) => viewport.pan(dx, dy),
     onZoom: (clientX, clientY, factor) => {
       // The text field would no longer sit on its label.
@@ -104,13 +112,21 @@ function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor }) 
 }
 
 /** Let new nodes and lines be dragged onto the drawing. */
-function connectPalette({ actions, labelEditor }) {
+function connectPalette({ actions, labelEditor, details }) {
   element("palette").hidden = false;
   watchPalette(element("palette"), element("canvas"), {
     onStart: () => labelEditor.commit(),
     onMove: (x, y) => actions.previewDrop(x, y),
     onEnd: () => actions.endDropPreview(),
-    onDrop: (kind, x, y) => actions.addFromPalette(kind, x, y),
+    onDrop: (kind, x, y) => {
+      if (kind !== "text") {
+        actions.addFromPalette(kind, x, y);
+        return;
+      }
+      if (actions.addTextBoxAt(x, y)) {
+        details.edit();
+      }
+    },
   });
 }
 
@@ -136,15 +152,16 @@ function connectWindow(parts) {
 }
 
 /** Keys for save, undo, select all, duplicate, delete and fit. Copy and paste are elsewhere. */
-function handleShortcut(event, { canvas, store, files, actions, clipboard }) {
+function handleShortcut(event, { canvas, store, files, actions, clipboard, details }) {
   const key = event.key.toLowerCase();
   const isCommand = (event.ctrlKey || event.metaKey) && !event.shiftKey;
 
   // Inside a text field, the browser's own undo and Home are what you expect.
-  const isTyping = event.target.tagName === "INPUT";
+  const isTyping = ["INPUT", "TEXTAREA"].includes(event.target.tagName);
 
   if (isCommand && key === "s") {
     event.preventDefault();
+    details.commit();
     files.save();
   } else if (isCommand && key === "z" && !isTyping) {
     event.preventDefault();

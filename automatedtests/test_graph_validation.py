@@ -157,6 +157,34 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["layout"]["ghost"] = {"x": 0, "y": 0}
         self.assert_error("ghost")
 
+    def test_attachments(self) -> None:
+        """Text boxes and unknown kinds of attachment are accepted."""
+
+        self.graph["nodes"][0]["attachments"] = [
+            {"type": "text", "text": "Long"},
+            {"type": "from the future", "anything": 1},
+        ]
+
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+    def test_bad_attachment(self) -> None:
+        """An attachment without a type is reported."""
+
+        self.graph["nodes"][0]["attachments"] = [{"text": "Short"}]
+        self.assert_error("type")
+
+    def test_bad_text_box(self) -> None:
+        """A text box only takes text."""
+
+        self.graph["nodes"][0]["attachments"] = [{"type": "text", "text": 5}]
+        self.assert_error("text")
+
+    def test_connector_attachments(self) -> None:
+        """A connector cannot have attachments yet."""
+
+        self.graph["connectors"][0]["attachments"] = []
+        self.assert_error("attachments")
+
     def test_outside_positions(self) -> None:
         """Saved positions of outside nodes are accepted."""
 

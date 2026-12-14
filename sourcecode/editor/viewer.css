@@ -211,24 +211,104 @@ body {
   stroke-width: 3;
 }
 
-/* The palette floats above the drawing and can be dragged by its title. */
-#palette {
+/* The panels float above the drawing and can be dragged by their titles. */
+#palette,
+#details {
   position: fixed;
   z-index: 1;
-  width: 140px;
   background: #ffffff;
   border: 1px solid #9aa5b1;
   border-radius: 6px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+#palette {
+  width: 140px;
   user-select: none;
   touch-action: none;
 }
 
-#palette[hidden] {
+#palette[hidden],
+#details[hidden],
+#details [hidden] {
   display: none;
 }
 
-#palette .title {
+#palette hr {
+  margin: 0 8px;
+  border: 0;
+  border-top: 1px solid #9aa5b1;
+}
+
+/* Resized by dragging its bottom right corner. */
+#details {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 360px;
+  height: 300px;
+  min-width: 220px;
+  min-height: 140px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow: hidden;
+  resize: both;
+}
+
+#details .title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  user-select: none;
+  touch-action: none;
+}
+
+#details .title button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* The formatted text and the editor take the same space. */
+#details [data-part="view"],
+#details textarea {
+  flex: 1;
+  min-height: 0;
+  margin: 8px 8px 14px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+#details [data-part="view"] {
+  overflow: auto;
+  overflow-wrap: break-word;
+  cursor: text;
+}
+
+#details [data-part="view"].empty {
+  color: #829ab1;
+}
+
+#details [data-part="view"] > :first-child {
+  margin-top: 0;
+}
+
+#details p {
+  white-space: pre-line;
+}
+
+#details pre {
+  padding: 8px;
+  overflow: auto;
+  background: #f0f4f8;
+}
+
+#details textarea {
+  resize: none;
+}
+
+#palette .title,
+#details .title {
   padding: 4px 10px;
   font-weight: bold;
   background: #d9e2ec;
@@ -260,17 +340,34 @@ body {
   pointer-events: none;
 }
 
-.open-button {
+.icon {
   cursor: pointer;
 }
 
-.open-button rect {
+/* More exact than the node's own styles, so a selected node does not restyle its icons. */
+.node .icon rect {
   fill: #ffffff;
   stroke: #52606d;
+  stroke-width: 1;
+  stroke-dasharray: none;
 }
 
-.open-button:hover rect {
+.node .icon:hover rect {
   fill: #d9e2ec;
+}
+
+.node .icon.selected rect {
+  fill: #d9e2ec;
+  stroke: #1d6fd6;
+  stroke-width: 2.5;
+}
+
+.icon path {
+  fill: none;
+  stroke: #334e68;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .node[data-id] {

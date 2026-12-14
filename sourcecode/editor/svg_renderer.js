@@ -2,12 +2,17 @@
 
 import { hasArrow } from "./arrows.js";
 import { ARROW_LENGTH, shapeConnectors } from "./connector_shapes.js";
+import { ICON_SIZE, placeIcons, TITLE_HEIGHT } from "./icon_layout.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const LABEL_LIFT = 9;
-const BUTTON_WIDTH = 18;
-const BUTTON_HEIGHT = 16;
 const HANDLE_RADIUS = 6;
+// What each kind of icon is called and looks like, drawn in a square of ICON_SIZE.
+const ICONS = {
+  text: { name: "Text", shape: "M6 7H18M6 12H18M6 17H13" },
+  graph: { name: "Open graph", shape: "M9 6L18 12L9 18Z" },
+  unknown: { name: "Unknown kind", shape: "M9 9a3 3 0 1 1 3 4v2M12 18v.5" },
+};
 const RESIZE_ZONE = 8;
 
 /**
@@ -16,27 +21,33 @@ const RESIZE_ZONE = 8;
  * @param {SVGSVGElement} svg The element to draw in.
  * @param {object[]} connectors The lines of the view.
  * @param {Map<string, object>} boxes The boxes from placeNodes().
- * @param {{selectedIds: Set<string>}} options What to highlight.
+ * @param {{selectedIds: Set<string>, selectedIcon: ?object}} options What to highlight.
  */
-export function drawGraph(svg, connectors, boxes, { selectedIds }) {
+export function drawGraph(svg, connectors, boxes, { selectedIds, selectedIcon }) {
   svg.replaceChildren(createArrowHead());
 
   // Lines go behind the boxes. Their labels and handles go on top, to stay usable.
   const drawn = shapeConnectors(connectors, boxes).map(createConnector);
   const nodes = [...boxes.values()].filter((box) => !box.isFree).map(createNode);
   svg.append(...drawn.map((parts) => parts.line), ...nodes, ...drawn.map((parts) => parts.top));
-  markSelected(svg, selectedIds);
+  markSelected(svg, selectedIds, selectedIcon);
 }
 
 /**
- * Highlight nodes and connectors without redrawing.
+ * Highlight nodes, connectors and a decoration without redrawing.
  *
  * @param {SVGSVGElement} svg The drawing.
  * @param {Set<string>} selectedIds What to highlight.
+ * @param {?{nodeId: string, index: number}} selectedIcon A decoration to highlight.
  */
-export function markSelected(svg, selectedIds) {
+export function markSelected(svg, selectedIds, selectedIcon) {
   for (const element of svg.querySelectorAll("[data-id]")) {
     element.classList.toggle("selected", selectedIds.has(element.getAttribute("data-id")));
+  }
+  for (const icon of svg.querySelectorAll(".icon[data-index]")) {
+    const isSelected = icon.closest("[data-id]").getAttribute("data-id") === selectedIcon?.nodeId
+      && Number(icon.getAttribute("data-index")) === selectedIcon.index;
+    icon.classList.toggle("selected", isSelected);
   }
 }
 
@@ -83,10 +94,12 @@ function createNode(box) {
   }
 
   group.setAttribute("data-id", box.id);
-  group.append(createLabel(box.label, centerX, centerY), ...createResizeZones(box));
-  if (box.isContainer) {
-    group.append(createOpenButton(box));
-  }
+  // With icons, the title moves to the top.
+  const hasIcons = box.icons.length > 0;
+  const titleY = hasIcons ? box.y + TITLE_HEIGHT / 2 + 2 : centerY;
+  group.append(createLabel(box.label, centerX, titleY), ...createResizeZones(box));
+  // Icons come last, so they win where they overlap the resize strips.
+  group.append(...placeIcons(box).map(createIcon));
 
   return group;
 }
@@ -124,18 +137,21 @@ function createLabel(content, x, y) {
   return label;
 }
 
-/** Make the small button in the corner that opens a container. */
-function createOpenButton(box) {
-  const button = createElement("g", { class: "open-button", "data-open": "" });
-  const x = box.x + box.width - BUTTON_WIDTH - 4;
-  const y = box.y + 4;
+/** Make the small square button for one decoration. */
+function createIcon({ kind, index, x, y }) {
+  const { name, shape } = ICONS[kind];
+  const attributes = kind === "graph" ? { "data-open": "" } : { "data-index": index };
+  const icon = createElement("g", { class: "icon", "data-icon": kind, ...attributes });
+  const tip = createElement("title", {});
+  tip.textContent = name;
 
-  button.append(
-    createElement("rect", { x, y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, rx: 3 }),
-    createText("▸", x + BUTTON_WIDTH / 2, y + BUTTON_HEIGHT / 2),
+  icon.append(
+    tip,
+    createElement("rect", { x, y, width: ICON_SIZE, height: ICON_SIZE, rx: 5 }),
+    createElement("path", { d: shape, transform: `translate(${x} ${y})` }),
   );
 
-  return button;
+  return icon;
 }
 
 /** Make a line in two parts: what goes behind the nodes, and what goes on top. */

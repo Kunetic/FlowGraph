@@ -12,6 +12,8 @@ export class CanvasView {
   #view = null;
   #boxes = new Map();
   #selectedIds = new Set();
+  #selectedIcon = null;
+  #iconListener = () => {};
 
   /**
    * @param {SVGSVGElement} svg The drawing area.
@@ -37,6 +39,11 @@ export class CanvasView {
     return this.#selectedIds;
   }
 
+  /** The selected decoration as {nodeId, index}, or null. */
+  get selectedIcon() {
+    return this.#selectedIcon;
+  }
+
   /** The node being looked inside, or null at the top level. */
   get viewId() {
     return this.#view.path.at(-1)?.id ?? null;
@@ -48,13 +55,22 @@ export class CanvasView {
     this.#view = buildView(graph, openId);
     this.#boxes = placeNodes(this.#view, graph.layout ?? {});
 
+    // The selected decoration may be gone, for example after an undo.
+    const icon = this.#selectedIcon;
+    const icons = icon === null ? [] : this.#boxes.get(icon.nodeId)?.icons ?? [];
+    if (icon !== null && !icons.some((item) => item.index === icon.index)) {
+      this.select([]);
+    }
+
     drawPath(this.#pathElement, this.#view.path);
     this.draw(this.#view.connectors, this.#boxes);
   }
 
   /** Draw given lines and boxes, such as a preview while dragging. */
   draw(connectors, boxes) {
-    drawGraph(this.#svg, connectors, boxes, { selectedIds: this.#selectedIds });
+    drawGraph(this.#svg, connectors, boxes, {
+      selectedIds: this.#selectedIds, selectedIcon: this.#selectedIcon,
+    });
   }
 
   /** Move to the remembered spot for this level. Call after render() when the level changed. */
@@ -69,8 +85,17 @@ export class CanvasView {
 
   /** Highlight these nodes and connectors, and no others. */
   select(ids) {
-    this.#selectedIds = new Set(ids);
-    markSelected(this.#svg, this.#selectedIds);
+    this.#changeSelection(new Set(ids), null);
+  }
+
+  /** Select one decoration of a node, and nothing else. */
+  selectIcon(nodeId, index) {
+    this.#changeSelection(new Set(), { nodeId, index });
+  }
+
+  /** Call a function with the selected decoration, or null, when the selection changes. */
+  watchIcon(listener) {
+    this.#iconListener = listener;
   }
 
   /** List the nodes and connectors that are completely inside a rectangle of the window. */
@@ -114,5 +139,13 @@ export class CanvasView {
     const area = label.getBoundingClientRect();
 
     return { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+  }
+
+  /** Keep and show a new selection. */
+  #changeSelection(ids, icon) {
+    this.#selectedIds = ids;
+    this.#selectedIcon = icon;
+    markSelected(this.#svg, ids, icon);
+    this.#iconListener(icon);
   }
 }

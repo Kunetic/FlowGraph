@@ -47,8 +47,9 @@ export class ClipboardActions {
 
   /** Put the selection on the clipboard. Says whether there was anything to put there. */
   #copy(event) {
-    // In a text field, copying is about the text.
-    if (isTyping() || this.#canvas.selectedIds.size === 0) {
+    // In a text field, or with text marked on the page, copying is about the text.
+    const hasMarkedText = String(window.getSelection()) !== "";
+    if (isTyping() || hasMarkedText || this.#canvas.selectedIds.size === 0) {
       return false;
     }
 
@@ -129,5 +130,5 @@ export class ClipboardActions {
 
 /** True while a text field has the typing cursor. */
 function isTyping() {
-  return document.activeElement?.tagName === "INPUT";
+  return ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
 }

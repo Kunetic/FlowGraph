@@ -18,10 +18,21 @@ A flow-graph is one JSON file.
 | Field    | Required | Contents                                |
 |----------|----------|-----------------------------------------|
 | `id`     | yes      | Text                                    |
-| `label`  | no       | Text                                    |
+| `label`  | no       | Text, the title                         |
+| `attachments` | no  | List of things attached to the node, see below |
 | `meta`   | no       | Object, put anything you like in it     |
 | `parent` | no       | ID of the node that contains this one   |
 | `nested` | no       | `true` if it holds a graph, even an empty one. A node with children is nested anyway. |
+
+## Attachments
+
+Each attachment is an object with a `type`.
+
+| Type   | Other fields |
+|--------|--------------|
+| `text` | `text`, optional. Written in Markdown: headings, lists, code, bold, italic and links. |
+
+The editor keeps types it does not know, whatever fields they have.
 
 ## Connector
 
@@ -67,7 +78,7 @@ The editor places it until you move it.
 - Layout entries must name an existing node or connector.
 - Both IDs of an `outside` entry must name a node.
 - A node cannot end up inside itself.
-- Unknown field names are errors. Extra information goes in `meta`.
+- Unknown field names are errors, except in unknown attachment types. Extra information goes in `meta`.
 - `NaN` and `Infinity` are not allowed, because browsers cannot read them.
 
 `sourcecode/server/graph_validation.py` checks these rules.

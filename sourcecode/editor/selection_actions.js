@@ -2,6 +2,7 @@
 
 import { hasArrow } from "./arrows.js";
 import { showContextMenu } from "./context_menu.js";
+import { removeAttachment } from "./decorations.js";
 import { findContents, findItem, setArrow, setLabel } from "./graph_edits.js";
 import { deleteContents, groupNodes, unpackNode } from "./nesting_edits.js";
 import { placeNodes } from "./node_placement.js";
@@ -26,9 +27,14 @@ export class SelectionActions {
     this.#actions = actions;
   }
 
-  /** Show the menu for what was right clicked. */
-  showMenu(id, x, y) {
+  /** Show the menu for what was right clicked. An icon has a menu of its own. */
+  showMenu(id, x, y, iconIndex) {
     this.#actions.commitTyping();
+    if (iconIndex !== undefined) {
+      this.#actions.selectIcon(id, iconIndex);
+      showContextMenu(x, y, [this.#makeRemoveItem(id, iconIndex)]);
+      return;
+    }
 
     // Right clicking something outside the selection selects just that.
     if (id === null || !this.#canvas.selectedIds.has(id)) {
@@ -58,6 +64,14 @@ export class SelectionActions {
     items.push({ label: "Delete", run: () => this.#actions.deleteSelected() });
 
     return items;
+  }
+
+  /** The choice to take a decoration off a node. */
+  #makeRemoveItem(nodeId, index) {
+    const { type } = findItem(this.#store.graph, nodeId).attachments[index];
+    const run = () => this.#store.apply(removeAttachment(this.#store.graph, nodeId, index));
+
+    return { label: type === "text" ? "Remove text" : "Remove", run };
   }
 
   /** Checkboxes for the arrow tips of the selected lines. */

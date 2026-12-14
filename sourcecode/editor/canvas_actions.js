@@ -1,6 +1,7 @@
 // What happens when you add, select, double-click, rename or delete on the canvas.
 
 import { buildOpenAddress } from "./breadcrumb.js";
+import { addTextBox, removeAttachment } from "./decorations.js";
 import {
   addConnector, addNode, deleteItems, findContents, findItem, setLabel,
 } from "./graph_edits.js";
@@ -42,6 +43,12 @@ export class CanvasActions {
     // Stubs stand for nodes elsewhere, so they cannot be selected.
     const exists = findItem(this.#store.graph, id) !== undefined;
     this.#canvas.select(exists ? [id] : []);
+  }
+
+  /** Select one decoration's icon, which opens it. */
+  selectIcon(nodeId, index) {
+    this.#labelEditor.commit();
+    this.#canvas.selectIcon(nodeId, index);
   }
 
   /** Add a node or connector to the selection, or take it out. */
@@ -104,8 +111,28 @@ export class CanvasActions {
     this.select(added.id);
   }
 
+  /** Put a text box on the node under the mouse and select it. False if there is no node. */
+  addTextBoxAt(clientX, clientY) {
+    const target = this.#canvas.findNodeAt(this.#viewport.toDrawing(clientX, clientY));
+    if (target === undefined) {
+      return false;
+    }
+    this.#store.apply(addTextBox(this.#store.graph, target.id));
+    const { attachments } = findItem(this.#store.graph, target.id);
+    this.selectIcon(target.id, attachments.length - 1);
+
+    return true;
+  }
+
   /** Delete what is selected. Nodes with other nodes inside ask first. */
   deleteSelected() {
+    const icon = this.#canvas.selectedIcon;
+    if (icon !== null) {
+      this.select(null);
+      this.#store.apply(removeAttachment(this.#store.graph, icon.nodeId, icon.index));
+      return;
+    }
+
     const graph = this.#store.graph;
     const ids = [...this.#canvas.selectedIds];
     const inside = ids.flatMap((id) => findContents(graph, id));

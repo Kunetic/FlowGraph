@@ -11,7 +11,8 @@ FORMAT_VERSION = 1
 ARROW_VALUES = ("both", "tail", "none")
 
 TOP_FIELDS = ("version", "nodes", "connectors", "layout", "outside")
-NODE_FIELDS = ("id", "label", "meta", "parent", "nested")
+NODE_FIELDS = ("id", "label", "meta", "parent", "nested", "attachments")
+TEXT_BOX_FIELDS = ("type", "text")
 CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent")
 CONNECTOR_ENDS = ("from", "to")
 POSITION_FIELDS = ("x", "y", "z")
@@ -74,6 +75,7 @@ def _find_content_errors(graph: dict) -> list[str]:
     # Every node needs an ID.
     for number, node in enumerate(graph["nodes"], start=1):
         errors += _find_item_errors(f"Node {number}", node, NODE_FIELDS, ("id",))
+        errors += _find_attachment_errors(f"Node {number}", node)
 
     # Every connector needs an ID. A missing "from" or "to" is a free end.
     for number, connector in enumerate(graph["connectors"], start=1):
@@ -90,6 +92,24 @@ def _find_content_errors(graph: dict) -> list[str]:
             errors += _find_item_errors(name, position, NODE_LAYOUT_FIELDS, ("x", "y"))
 
     return errors + _find_outside_errors(graph)
+
+
+def _find_attachment_errors(name: str, node: object) -> list[str]:
+    """Check the things attached to one node."""
+
+    if not isinstance(node, dict) or not isinstance(node.get("attachments"), list):
+        return []
+
+    errors = []
+    for number, item in enumerate(node["attachments"], start=1):
+        item_name = f"{name}, attachment {number}"
+        if not isinstance(item, dict) or not _is_name(item.get("type")):
+            errors.append(f"{item_name} must be an object with a \"type\".")
+        # Kinds we do not know may hold anything, so newer files still open.
+        elif item["type"] == "text":
+            errors += _find_item_errors(item_name, item, TEXT_BOX_FIELDS, ("type",))
+
+    return errors
 
 
 def _find_outside_errors(graph: dict) -> list[str]:
@@ -248,6 +268,12 @@ def _is_object(value: object) -> bool:
     return isinstance(value, dict)
 
 
+def _is_list(value: object) -> bool:
+    """Check for a JSON list."""
+
+    return isinstance(value, list)
+
+
 def _is_arrow(value: object) -> bool:
     """Check for a known arrow style."""
 
@@ -284,6 +310,9 @@ FIELD_RULES = {
     "parent": (_is_name, "non-empty text"),
     "nested": (_is_flag, "true or false"),
     "label": (_is_text, "text"),
+    "text": (_is_text, "text"),
+    "type": (_is_name, "non-empty text"),
+    "attachments": (_is_list, "a list"),
     "meta": (_is_object, "an object"),
     "arrow": (_is_arrow, "\"both\", \"tail\" or \"none\""),
     "x": (_is_number, "a number"),
