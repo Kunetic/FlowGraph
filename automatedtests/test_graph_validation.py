@@ -179,6 +179,19 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["nodes"][0]["attachments"] = [{"type": "text", "text": 5}]
         self.assert_error("text")
 
+    def test_sides(self) -> None:
+        """Line ends can name a side of their node."""
+
+        self.graph["connectors"][0].update(fromSide="left", toSide="top")
+
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+    def test_bad_side(self) -> None:
+        """An unknown side is reported."""
+
+        self.graph["connectors"][0]["toSide"] = "middle"
+        self.assert_error("toSide")
+
     def test_connector_attachments(self) -> None:
         """A connector cannot have attachments yet."""
 

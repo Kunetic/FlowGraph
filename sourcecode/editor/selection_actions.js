@@ -3,13 +3,17 @@
 import { hasArrow } from "./arrows.js";
 import { showContextMenu } from "./context_menu.js";
 import { removeAttachment } from "./decorations.js";
-import { findContents, findItem, setArrow, setLabel } from "./graph_edits.js";
+import { findContents, findItem, setArrow, setLabel, setSide } from "./graph_edits.js";
 import { deleteContents, groupNodes, unpackNode } from "./nesting_edits.js";
 import { placeNodes } from "./node_placement.js";
 import { buildView } from "./view_builder.js";
 
 const GROUP_LABEL = "Label";
-const ARROW_CHOICES = [["Arrow head", "to"], ["Arrow tail", "from"]];
+const LINE_ENDS = [["Head", "Arrow head", "to"], ["Tail", "Arrow tail", "from"]];
+const SIDE_CHOICES = [
+  [null, "Auto", "Automatic"], ["top", "↑", "Top side"], ["right", "→", "Right side"],
+  ["bottom", "↓", "Bottom side"], ["left", "←", "Left side"],
+];
 
 export class SelectionActions {
   #store;
@@ -74,7 +78,7 @@ export class SelectionActions {
     return { label: type === "text" ? "Remove text" : "Remove", run };
   }
 
-  /** Checkboxes for the arrow tips of the selected lines. */
+  /** For each end of the selected lines: its arrow tip and the side it attaches to. */
   #listArrowItems(selected) {
     const lines = this.#store.graph.connectors.filter((line) => selected.includes(line.id));
     if (lines.length === 0) {
@@ -82,13 +86,29 @@ export class SelectionActions {
     }
     const ids = lines.map((line) => line.id);
 
-    // A box is checked when every selected line has that tip.
-    return ARROW_CHOICES.map(([label, end]) => {
-      const checked = lines.every((line) => hasArrow(line, end));
-      const run = () => this.#store.apply(setArrow(this.#store.graph, ids, end, !checked));
+    return LINE_ENDS.flatMap(([heading, tipLabel, end]) => [
+      { heading },
+      this.#makeTipItem(lines, ids, { label: tipLabel, end }),
+      { choices: this.#listSideChoices(lines, ids, end) },
+    ]);
+  }
 
-      return { label, checked, run };
-    });
+  /** A checkbox for an arrow tip. It is checked when every selected line has that tip. */
+  #makeTipItem(lines, ids, { label, end }) {
+    const checked = lines.every((line) => hasArrow(line, end));
+    const run = () => this.#store.apply(setArrow(this.#store.graph, ids, end, !checked));
+
+    return { label, checked, run };
+  }
+
+  /** One button per side. The one that every selected line uses is marked. */
+  #listSideChoices(lines, ids, end) {
+    return SIDE_CHOICES.map(([side, label, name]) => ({
+      label,
+      name,
+      checked: lines.every((line) => (line[`${end}Side`] ?? null) === side),
+      run: () => this.#store.apply(setSide(this.#store.graph, ids, end, side)),
+    }));
   }
 
   /** Move a node's contents up next to it, keeping how they are arranged. */

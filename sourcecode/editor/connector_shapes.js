@@ -1,6 +1,10 @@
 // Works out the path of each connector line between node boxes.
+// A line is straight, unless an end has to leave from a given side. Then it is a curve.
 
 import { hasArrow } from "./arrows.js";
+import { findAttachPoints } from "./attach_points.js";
+import { findCenter, findEdgePoint } from "./box_geometry.js";
+import { findRoute } from "./curve_route.js";
 
 const PARALLEL_SPACING = 18;
 const LOOP_SIZE = 30;
@@ -20,16 +24,21 @@ export const ARROW_LENGTH = 10;
  */
 export function shapeConnectors(connectors, boxes) {
   const pairKey = (connector) => JSON.stringify([connector.from, connector.to].sort());
+  const points = findAttachPoints(connectors, boxes);
 
-  // Count how many lines share each pair of nodes.
+  // Count how many straight lines and loops share each pair of nodes.
   const totals = new Map();
-  for (const connector of connectors) {
+  for (const connector of connectors.filter((line) => !points.has(line.id))) {
     totals.set(pairKey(connector), (totals.get(pairKey(connector)) ?? 0) + 1);
   }
 
   // Give each line its own place within its pair.
   const used = new Map();
   const shapes = connectors.map((connector) => {
+    if (points.has(connector.id)) {
+      return { connector, ...shapeCurve(connector, boxes, points.get(connector.id)) };
+    }
+
     const key = pairKey(connector);
     const index = used.get(key) ?? 0;
     used.set(key, index + 1);
@@ -74,6 +83,43 @@ function shapeLine(connector, from, to, shift) {
   };
 }
 
+/** Draw a curve that leaves and arrives at right angles to the sides that were chosen. */
+function shapeCurve(connector, boxes, sides) {
+  return bend(connector, findRoute(boxes.get(connector.from), boxes.get(connector.to), sides));
+}
+
+/** Make the path of a curve in one or more pieces, and find its middle for the label. */
+function bend(connector, pieces) {
+  const [head, tail] = [pieces[0], pieces.at(-1)];
+  const first = hasArrow(connector, "from") ? stopShort(head.start, head.startControl) : head.start;
+  const last = hasArrow(connector, "to") ? stopShort(tail.end, tail.endControl) : tail.end;
+  const curves = pieces.map((piece) => {
+    const end = piece === tail ? last : piece.end;
+    return `C ${piece.startControl.x} ${piece.startControl.y}, `
+      + `${piece.endControl.x} ${piece.endControl.y}, ${end.x} ${end.y}`;
+  });
+
+  return {
+    path: `M ${first.x} ${first.y} ${curves.join(" ")}`,
+    start: head.start,
+    end: tail.end,
+    ...findMiddle(pieces),
+  };
+}
+
+/** The spot halfway along a curve: where two pieces meet, or the middle of the middle one. */
+function findMiddle(pieces) {
+  const half = pieces.length / 2;
+  const { start, startControl, endControl, end } = pieces[Math.floor(half)];
+  if (Number.isInteger(half)) {
+    return { labelX: start.x, labelY: start.y };
+  }
+  const middle = (axis) => (start[axis] + end[axis]) / 8
+    + ((startControl[axis] + endControl[axis]) * 3) / 8;
+
+  return { labelX: middle("x"), labelY: middle("y") };
+}
+
 /** Draw a loop on the top edge for a node that connects to itself. */
 function shapeLoop(connector, box, index) {
   const size = LOOP_SIZE + index * PARALLEL_SPACING;
@@ -83,17 +129,10 @@ function shapeLoop(connector, box, index) {
   const startControl = { x: start.x, y: box.y - size };
   const endControl = { x: right + size, y: end.y - size };
 
-  const first = hasArrow(connector, "from") ? stopShort(start, startControl) : start;
-  const last = hasArrow(connector, "to") ? stopShort(end, endControl) : end;
+  const shape = bend(connector, [{ start, startControl, endControl, end }]);
 
-  return {
-    path: `M ${first.x} ${first.y} C ${startControl.x} ${startControl.y}, `
-      + `${endControl.x} ${endControl.y}, ${last.x} ${last.y}`,
-    start,
-    end,
-    labelX: right,
-    labelY: box.y - size * 0.7,
-  };
+  // The label of a loop sits on its outer corner.
+  return { ...shape, labelX: right, labelY: box.y - size * 0.7 };
 }
 
 /** Pull a line's end back far enough to make room for the arrow tip. */
@@ -106,25 +145,4 @@ function stopShort(point, toward) {
     x: point.x + (toward.x - point.x) * share,
     y: point.y + (toward.y - point.y) * share,
   };
-}
-
-/** Find where a line from inside a box toward a target crosses the box's edge. */
-function findEdgePoint(box, origin, target) {
-  // With many lines, the sideways shift can be wider than the box.
-  const x = Math.min(box.x + box.width, Math.max(box.x, origin.x));
-  const y = Math.min(box.y + box.height, Math.max(box.y, origin.y));
-  const dx = target.x - x;
-  const dy = target.y - y;
-
-  // How far along the line each pair of edges is reached.
-  const scaleX = dx === 0 ? Infinity : ((dx > 0 ? box.x + box.width : box.x) - x) / dx;
-  const scaleY = dy === 0 ? Infinity : ((dy > 0 ? box.y + box.height : box.y) - y) / dy;
-  const scale = Math.min(scaleX, scaleY, 1);
-
-  return { x: x + dx * scale, y: y + dy * scale };
-}
-
-/** Find the middle of a box. */
-function findCenter(box) {
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }

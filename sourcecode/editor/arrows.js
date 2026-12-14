@@ -1,5 +1,6 @@
-// Which ends of a connector have an arrow tip.
-// The file stores this in "arrow": nothing means a head only, or "both", "tail" or "none".
+// Which ends of a connector have an arrow tip, and which side of a node each end attaches to.
+// The file stores tips in "arrow": nothing means a head only, or "both", "tail" or "none".
+// Sides are in "fromSide" and "toSide". Without one, the side is chosen automatically.
 
 /**
  * Check whether a connector has an arrow tip at one of its ends.
@@ -38,4 +39,21 @@ export function withArrow(connector, end, isOn) {
   }
 
   return { ...rest, arrow: tail ? "tail" : "none" };
+}
+
+/**
+ * Choose the side an end attaches to.
+ *
+ * @param {object} connector The line before the change.
+ * @param {"from"|"to"} end Which end.
+ * @param {?string} side "top", "right", "bottom" or "left", or null for automatic.
+ * @returns {object} A new connector.
+ */
+export function withSide(connector, end, side) {
+  const changed = { ...connector, [`${end}Side`]: side };
+  if (side === null) {
+    delete changed[`${end}Side`];
+  }
+
+  return changed;
 }

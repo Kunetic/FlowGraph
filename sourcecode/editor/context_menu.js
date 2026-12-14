@@ -7,8 +7,10 @@ let openMenu = null;
  *
  * @param {number} x
  * @param {number} y
- * @param {{label: string, run: () => void, checked?: boolean}[]} items The choices, from top
- *     to bottom. Items with "checked" are shown as checkboxes.
+ * @param {object[]} items From top to bottom. Each is one of:
+ *     {label, run, checked?}, a choice, shown as a checkbox if it has "checked",
+ *     {heading}, a title for what follows,
+ *     or {choices: [{label, name, checked, run}]}, a row where one button is marked.
  */
 export function showContextMenu(x, y, items) {
   openMenu?.close();
@@ -27,22 +29,41 @@ export function showContextMenu(x, y, items) {
 }
 
 /** Make one line of the menu. */
-function createItem({ label, run, checked }) {
+function createItem({ label, run, checked, heading, choices }) {
   const item = document.createElement("li");
+  if (heading !== undefined) {
+    item.className = "heading";
+    item.textContent = heading;
+  } else if (choices !== undefined) {
+    item.className = "choices";
+    item.append(...choices.map((choice) => createButton(choice, "menuitemradio")));
+  } else {
+    item.append(createButton({ label, run, checked }, "menuitemcheckbox"));
+  }
+
+  return item;
+}
+
+/** Make a button that closes the menu and does its job. */
+function createButton({ label, name, run, checked }, role) {
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = label;
   if (checked !== undefined) {
-    button.setAttribute("role", "menuitemcheckbox");
+    button.setAttribute("role", role);
     button.setAttribute("aria-checked", String(checked));
+  }
+  // A short label, such as an arrow, needs a full name.
+  if (name !== undefined) {
+    button.title = name;
+    button.setAttribute("aria-label", name);
   }
   button.addEventListener("click", () => {
     openMenu.close();
     run();
   });
-  item.append(button);
 
-  return item;
+  return button;
 }
 
 /** Close the menu on a click elsewhere, Escape, scrolling, resizing or changing level. */

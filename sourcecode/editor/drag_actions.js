@@ -88,7 +88,7 @@ export class DragActions {
     const moved = new Map(boxes)
       .set(dragId, { ...point, width: 0, height: 0, isFree: true });
     const connectors = view.connectors.map((line) => (line.id === connectorId
-      ? { ...line, [end]: target?.id ?? dragId }
+      ? { ...line, [end]: target?.id ?? dragId, [`${end}Side`]: target && line[`${end}Side`] }
       : line));
 
     this.#canvas.draw(connectors, moved);

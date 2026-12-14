@@ -1,7 +1,7 @@
 // The changes you can make to a graph.
 // Each one returns a new graph and leaves the old one alone, which makes undo simple.
 
-import { withArrow } from "./arrows.js";
+import { withArrow, withSide } from "./arrows.js";
 import { forgetOutsidePositions } from "./outside_positions.js";
 
 /**
@@ -106,6 +106,7 @@ export function setEnd(graph, connectorId, end, target, viewId, shown = {}) {
     delete points[end];
   } else {
     delete connector[end];
+    delete connector[`${end}Side`];
     points[end] = { x: target.point.x, y: target.point.y };
   }
   settleFreeEnds(connector, points, viewId, shown);
@@ -125,6 +126,23 @@ export function setEnd(graph, connectorId, end, target, viewId, shown = {}) {
 export function setArrow(graph, connectorIds, end, isOn) {
   const connectors = graph.connectors.map((line) => (
     connectorIds.includes(line.id) ? withArrow(line, end, isOn) : line
+  ));
+
+  return { ...graph, connectors };
+}
+
+/**
+ * Choose the side that one end of some lines attaches to.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string[]} connectorIds The lines to change.
+ * @param {"from"|"to"} end The head is at "to" and the tail at "from".
+ * @param {?string} side "top", "right", "bottom" or "left", or null for automatic.
+ * @returns {object} The changed graph.
+ */
+export function setSide(graph, connectorIds, end, side) {
+  const connectors = graph.connectors.map((line) => (
+    connectorIds.includes(line.id) ? withSide(line, end, side) : line
   ));
 
   return { ...graph, connectors };

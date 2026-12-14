@@ -45,6 +45,7 @@ The editor keeps types it does not know, whatever fields they have.
 | `meta`  | no       | Object                                            |
 | `arrow` | no       | `"both"`, `"tail"` (points to `from` only) or `"none"`. Without it, points to `to`. |
 | `parent`| no       | Only for lines with a free end, see below.        |
+| `fromSide`, `toSide` | no | `"top"`, `"right"`, `"bottom"` or `"left"`: the side of the node the end attaches to. Without it, automatic. |
 
 ### Free ends
 

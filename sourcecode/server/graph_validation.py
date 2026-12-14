@@ -9,11 +9,13 @@ import math
 
 FORMAT_VERSION = 1
 ARROW_VALUES = ("both", "tail", "none")
+SIDE_VALUES = ("top", "right", "bottom", "left")
 
 TOP_FIELDS = ("version", "nodes", "connectors", "layout", "outside")
 NODE_FIELDS = ("id", "label", "meta", "parent", "nested", "attachments")
 TEXT_BOX_FIELDS = ("type", "text")
-CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent")
+CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent",
+                    "fromSide", "toSide")
 CONNECTOR_ENDS = ("from", "to")
 POSITION_FIELDS = ("x", "y", "z")
 NODE_LAYOUT_FIELDS = ("x", "y", "z", "width", "height")
@@ -280,6 +282,12 @@ def _is_arrow(value: object) -> bool:
     return value in ARROW_VALUES
 
 
+def _is_side(value: object) -> bool:
+    """Check for a side of a node."""
+
+    return value in SIDE_VALUES
+
+
 def _is_number(value: object) -> bool:
     """Check for a normal number that can be used as a coordinate."""
 
@@ -315,6 +323,8 @@ FIELD_RULES = {
     "attachments": (_is_list, "a list"),
     "meta": (_is_object, "an object"),
     "arrow": (_is_arrow, "\"both\", \"tail\" or \"none\""),
+    "fromSide": (_is_side, "\"top\", \"right\", \"bottom\" or \"left\""),
+    "toSide": (_is_side, "\"top\", \"right\", \"bottom\" or \"left\""),
     "x": (_is_number, "a number"),
     "y": (_is_number, "a number"),
     "z": (_is_number, "a number"),

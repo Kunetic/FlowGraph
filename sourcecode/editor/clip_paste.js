@@ -131,6 +131,8 @@ function attachEnds(line, newIds, isHere) {
     const nodeId = newIds.get(oldId) ?? (isHere(oldId) ? oldId : undefined);
     if (nodeId !== undefined) {
       copy[end] = nodeId;
+    } else {
+      delete copy[`${end}Side`];
     }
   }
 

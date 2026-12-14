@@ -76,7 +76,14 @@ function routeConnectors(connectors, viewId, nodesById) {
       return findVisibleId(nodeId, viewId, nodesById) ?? addStub(stubs, side, nodeId, nodesById);
     };
     const label = shortenLabel(connector.label ?? "");
-    routed.push({ ...connector, label, from: place("from", "left"), to: place("to", "right") });
+    const ends = { from: place("from", "left"), to: place("to", "right") };
+    const shown = { ...connector, label, ...ends };
+
+    // A box that only stands for the node, such as a stub, does not have its sides.
+    for (const end of ["from", "to"].filter((name) => ends[name] !== connector[name])) {
+      delete shown[`${end}Side`];
+    }
+    routed.push(shown);
   }
 
   return { connectors: routed, stubs: [...stubs.values()], freeEnds };
