@@ -36,7 +36,7 @@ test("a node shows an icon per attachment, and one for a nested graph", () => {
 
   assert.deepEqual(buildView(nested, null).nodes[0].icons, [
     { kind: "unknown", index: 0 }, { kind: "text", index: 1 }, { kind: "text", index: 2 },
-    { kind: "graph" },
+    { kind: "graph", index: "graph" },
   ]);
 });
 

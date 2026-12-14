@@ -59,8 +59,11 @@ function findId(event) {
 /** Find which of a node's attachments has its icon under the mouse, if any. */
 function findIconIndex(event) {
   const index = event.target.closest("[data-index]")?.getAttribute("data-index");
+  if (index === undefined || index === "graph") {
+    return index;
+  }
 
-  return index === undefined ? undefined : Number(index);
+  return Number(index);
 }
 
 /** Check for the keys that mean "add to what is selected". */

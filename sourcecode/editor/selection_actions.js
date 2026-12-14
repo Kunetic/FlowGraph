@@ -3,8 +3,8 @@
 import { hasArrow } from "./arrows.js";
 import { showContextMenu } from "./context_menu.js";
 import { removeAttachment } from "./decorations.js";
-import { findContents, findItem, setArrow, setLabel, setSide } from "./graph_edits.js";
-import { deleteContents, groupNodes, unpackNode } from "./nesting_edits.js";
+import { findItem, setArrow, setLabel, setSide } from "./graph_edits.js";
+import { groupNodes, unpackNode } from "./nesting_edits.js";
 import { placeNodes } from "./node_placement.js";
 import { buildView } from "./view_builder.js";
 
@@ -36,8 +36,10 @@ export class SelectionActions {
     this.#actions.commitTyping();
     if (iconIndex !== undefined) {
       this.#actions.selectIcon(id, iconIndex);
-      const remove = this.#makeRemoveItem(id, iconIndex);
-      showContextMenu(x, y, () => [remove]);
+      const items = iconIndex === "graph"
+        ? this.#listGraphItems(id)
+        : [this.#makeRemoveItem(id, iconIndex)];
+      showContextMenu(x, y, () => items);
       return;
     }
 
@@ -57,18 +59,20 @@ export class SelectionActions {
       .filter((id) => selected.includes(id));
     const items = this.#listArrowItems(selected);
 
-    // Unpacking only makes sense for one nested node.
-    const single = selected.length === 1 ? this.#canvas.boxes.get(selected[0]) : undefined;
-    if (single?.isContainer) {
-      items.push({ label: "Unpack", run: () => this.#unpack(single.id) });
-      items.push({ label: "Delete sub-graph", run: () => this.#deleteContents(single.id) });
-    }
     if (nodeIds.length > 0) {
       items.push({ label: "Group into new node", run: () => this.#group(nodeIds) });
     }
     items.push({ label: "Delete", run: () => this.#actions.deleteSelected() });
 
     return items;
+  }
+
+  /** The choices for a node's nested graph. */
+  #listGraphItems(nodeId) {
+    return [
+      { label: "Unpack", run: () => this.#unpack(nodeId) },
+      { label: "Delete sub-graph", run: () => this.#actions.deleteContents(nodeId) },
+    ];
   }
 
   /** The choice to take a decoration off a node. */
@@ -127,16 +131,6 @@ export class SelectionActions {
 
     // Select what came out, ready to be moved.
     this.#canvas.select(contentIds);
-  }
-
-  /** Delete everything inside a node, after asking. */
-  #deleteContents(nodeId) {
-    const count = findContents(this.#store.graph, nodeId).length;
-    const question = `Delete the ${count} node(s) inside it?`;
-
-    if (count === 0 || window.confirm(question)) {
-      this.#store.apply(deleteContents(this.#store.graph, nodeId));
-    }
   }
 
   /** Put nodes into a new nested node and ask for its name. */

@@ -38,7 +38,7 @@ export function drawGraph(svg, connectors, boxes, { selectedIds, selectedIcon })
  *
  * @param {SVGSVGElement} svg The drawing.
  * @param {Set<string>} selectedIds What to highlight.
- * @param {?{nodeId: string, index: number}} selectedIcon A decoration to highlight.
+ * @param {?{nodeId: string, index: number|"graph"}} selectedIcon A decoration to highlight.
  */
 export function markSelected(svg, selectedIds, selectedIcon) {
   for (const element of svg.querySelectorAll("[data-id]")) {
@@ -46,7 +46,7 @@ export function markSelected(svg, selectedIds, selectedIcon) {
   }
   for (const icon of svg.querySelectorAll(".icon[data-index]")) {
     const isSelected = icon.closest("[data-id]").getAttribute("data-id") === selectedIcon?.nodeId
-      && Number(icon.getAttribute("data-index")) === selectedIcon.index;
+      && icon.getAttribute("data-index") === String(selectedIcon.index);
     icon.classList.toggle("selected", isSelected);
   }
 }
@@ -140,8 +140,11 @@ function createLabel(content, x, y) {
 /** Make the small square button for one decoration. */
 function createIcon({ kind, index, x, y }) {
   const { name, shape } = ICONS[kind];
-  const attributes = kind === "graph" ? { "data-open": "" } : { "data-index": index };
-  const icon = createElement("g", { class: "icon", "data-icon": kind, ...attributes });
+  const icon = createElement("g", { class: "icon", "data-icon": kind, "data-index": index });
+  // The nested graph's icon opens it on a click.
+  if (kind === "graph") {
+    icon.setAttribute("data-open", "");
+  }
   const tip = createElement("title", {});
   tip.textContent = name;
 

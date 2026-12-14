@@ -5,7 +5,7 @@ import { addTextBox, removeAttachment } from "./decorations.js";
 import {
   addConnector, addNode, deleteItems, findContents, findItem, setLabel,
 } from "./graph_edits.js";
-import { makeNested } from "./nesting_edits.js";
+import { deleteContents, makeNested } from "./nesting_edits.js";
 
 const NEW_NODE_LABEL = "Label";
 const NEW_NODE_OFFSET = { x: 60, y: 24 };
@@ -127,6 +127,10 @@ export class CanvasActions {
   /** Delete what is selected. Nodes with other nodes inside ask first. */
   deleteSelected() {
     const icon = this.#canvas.selectedIcon;
+    if (icon?.index === "graph") {
+      this.deleteContents(icon.nodeId);
+      return;
+    }
     if (icon !== null) {
       this.select(null);
       this.#store.apply(removeAttachment(this.#store.graph, icon.nodeId, icon.index));
@@ -142,6 +146,16 @@ export class CanvasActions {
     if (ids.length > 0 && (count === 0 || window.confirm(question))) {
       this.select(null);
       this.#store.apply(deleteItems(this.#store.graph, ids));
+    }
+  }
+
+  /** Delete everything inside a node, after asking. */
+  deleteContents(nodeId) {
+    const count = findContents(this.#store.graph, nodeId).length;
+    const question = `Delete the ${count} node(s) inside it?`;
+
+    if (count === 0 || window.confirm(question)) {
+      this.#store.apply(deleteContents(this.#store.graph, nodeId));
     }
   }
 

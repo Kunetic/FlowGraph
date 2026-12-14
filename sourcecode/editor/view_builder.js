@@ -47,7 +47,7 @@ function listIcons(node, isContainer) {
     { kind: item.type === "text" ? "text" : "unknown", index }
   ));
 
-  return isContainer ? [...icons, { kind: "graph" }] : icons;
+  return isContainer ? [...icons, { kind: "graph", index: "graph" }] : icons;
 }
 
 /** Choose the lines of a view, and add stubs and free ends for them. */
