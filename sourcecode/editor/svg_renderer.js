@@ -75,9 +75,9 @@ export function markDropTarget(svg, boxId) {
   }
 }
 
-/** Make a box with its label. A container also gets a button to open it. */
+/** Make a box with its label and the icons of its decorations. */
 function createNode(box) {
-  const kind = box.side ? "node stub" : box.isContainer ? "node container" : "node";
+  const kind = box.side ? "node stub" : "node";
   const group = createElement("g", { class: kind, "data-box": box.id });
   const rect = createElement("rect", {
     class: "box", x: box.x, y: box.y, width: box.width, height: box.height, rx: 6,

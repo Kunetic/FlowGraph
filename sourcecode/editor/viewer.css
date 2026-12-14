@@ -405,11 +405,6 @@ body {
   stroke-width: 3;
 }
 
-/* A thicker edge shows that a box can be opened. */
-.node.container rect.box {
-  stroke-width: 2.5;
-}
-
 /* Stubs stand for nodes outside the current view. */
 .node.stub {
   cursor: move;
