@@ -5,6 +5,7 @@ import {
   addConnector, addNode, deleteItem, findContents, findItem, moveNode, setEnd, setLabel,
 } from "./graph_edits.js";
 
+const NEW_NODE_LABEL = "Label";
 const NEW_NODE_OFFSET = { x: 60, y: 24 };
 const NEW_LINE_LENGTH = 120;
 const ATTACHED_LINE_LENGTH = 80;
@@ -105,6 +106,11 @@ export class CanvasActions {
 
     this.#store.apply(added.graph);
     this.select(added.id);
+
+    // A new node is named straight away.
+    if (kind === "node") {
+      this.#editLabel(findItem(this.#store.graph, added.id), true);
+    }
   }
 
   /** Delete what is selected. A node with other nodes inside asks first. */
@@ -151,9 +157,9 @@ export class CanvasActions {
   }
 
   /** Put the text field over the label of a node or connector. */
-  #editLabel(item) {
+  #editLabel(item, selectAll = false) {
     const center = this.#canvas.findLabelCenter(item.id);
-    this.#labelEditor.open(item.id, item.label ?? "", center);
+    this.#labelEditor.open(item.id, item.label ?? "", center, selectAll);
   }
 
   /** Make a node centered on a point, on the current level. */
@@ -166,7 +172,9 @@ export class CanvasActions {
       parentId: this.#canvas.viewId, position, viewPositions: this.#findViewPositions(),
     };
 
-    return addNode(this.#store.graph, where);
+    const added = addNode(this.#store.graph, where);
+
+    return { ...added, graph: setLabel(added.graph, added.id, NEW_NODE_LABEL) };
   }
 
   /** Make a line. Dropped on a node, it starts there and the arrow end is free. */

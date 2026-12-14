@@ -11,14 +11,16 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from sourcecode.server.graph_document import GraphDocument
-from sourcecode.server.system_dialogs import ask_new_name, ask_save_path
+from sourcecode.server.system_dialogs import ask_new_name, ask_open_path, ask_save_path
 
 GRAPH_ADDRESS = "/api/graph"
+OPEN_ADDRESS = "/api/graph/open"
 SAVE_AS_ADDRESS = "/api/graph/save-as"
 RENAME_ADDRESS = "/api/graph/rename"
 MAX_UPLOAD_BYTES = 10_000_000
 STATUS_CODES = {
     "saved": HTTPStatus.OK,
+    "opened": HTTPStatus.OK,
     "renamed": HTTPStatus.OK,
     "cancelled": HTTPStatus.OK,
     "busy": HTTPStatus.CONFLICT,
@@ -73,7 +75,7 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
         self._send_result(self.document.save(upload["graph"], upload["fingerprint"]))
 
     def do_POST(self) -> None:
-        """Run "Save as" or "Rename", which both show a system dialog."""
+        """Run "Open", "Save as" or "Rename", which all show a system dialog."""
 
         # Other websites cannot send this type without permission, which we never give.
         if self.headers.get("Content-Type") != "application/json":
@@ -85,6 +87,8 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.BAD_REQUEST)
         elif self.path == SAVE_AS_ADDRESS:
             self._send_result(self.document.save_as(upload.get("graph"), ask_save_path))
+        elif self.path == OPEN_ADDRESS:
+            self._send_result(self.document.open(ask_open_path))
         elif self.path == RENAME_ADDRESS:
             self._send_result(self.document.rename(ask_new_name))
         else:

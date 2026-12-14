@@ -55,6 +55,7 @@ function createParts(report) {
   const topBar = new TopBar({ fileName: element("file-name"), status: element("status") });
   const files = new FileActions(store, topBar, labelEditor);
   new FileMenu(element("menu-button"), element("menu"), {
+    open: () => files.open(),
     save: () => files.save(),
     saveAs: () => files.saveAs(),
     rename: () => files.rename(),

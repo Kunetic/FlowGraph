@@ -25,13 +25,14 @@ export class LabelEditor {
   }
 
   /**
-   * Start editing, with the typing cursor at the end.
+   * Start editing, with the typing cursor at the end or all text selected.
    *
    * @param {string} itemId The node or connector being renamed.
    * @param {string} text Its current label.
    * @param {{x: number, y: number}} center Where the label is on the page, in pixels.
+   * @param {boolean} [selectAll] True to select the text, so typing replaces it.
    */
-  open(itemId, text, center) {
+  open(itemId, text, center, selectAll = false) {
     this.#itemId = itemId;
     this.#originalText = text;
 
@@ -42,7 +43,7 @@ export class LabelEditor {
 
     this.#input.hidden = false;
     this.#input.focus();
-    this.#input.setSelectionRange(text.length, text.length);
+    this.#input.setSelectionRange(selectAll ? 0 : text.length, text.length);
   }
 
   /** Keep the typed text and close the field. Does nothing if it is closed. */

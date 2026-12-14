@@ -1,6 +1,7 @@
 // Talks to the local server.
 
 const GRAPH_ADDRESS = "/api/graph";
+const OPEN_ADDRESS = "/api/graph/open";
 const SAVE_AS_ADDRESS = "/api/graph/save-as";
 const RENAME_ADDRESS = "/api/graph/rename";
 const ANSWERS_WITH_DETAILS = [200, 409, 422];
@@ -42,6 +43,16 @@ export async function saveGraph(graph, fingerprint) {
  */
 export async function saveGraphAs(graph) {
   return sendRequest(SAVE_AS_ADDRESS, "POST", { graph });
+}
+
+/**
+ * Let the user pick another graph file with the system's "Open" dialog.
+ *
+ * @returns {Promise<{status: string, errors: string[], name: ?string}>}
+ *     Status is "opened", "cancelled", "busy" or "invalid".
+ */
+export async function openGraphFile() {
+  return sendRequest(OPEN_ADDRESS, "POST", {});
 }
 
 /**

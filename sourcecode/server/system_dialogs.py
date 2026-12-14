@@ -25,6 +25,12 @@ with title "Rename graph"
   return text returned of answer
 end run"""
 
+MAC_OPEN_SCRIPT = """on run argv
+  set chosen to choose file with prompt "Open graph" \
+default location (POSIX file (item 1 of argv))
+  return POSIX path of chosen
+end run"""
+
 # Names are passed in environment variables, so they are never run as code.
 WINDOWS_SAVE_SCRIPT = """
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -32,6 +38,16 @@ Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.SaveFileDialog
 $dialog.InitialDirectory = $env:FLOWGRAPH_FOLDER
 $dialog.FileName = $env:FLOWGRAPH_NAME
+$dialog.Filter = 'Flow-graph (*.json)|*.json'
+if ($dialog.ShowDialog() -ne 'OK') { exit 3 }
+Write-Output $dialog.FileName
+"""
+
+WINDOWS_OPEN_SCRIPT = """
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.InitialDirectory = $env:FLOWGRAPH_FOLDER
 $dialog.Filter = 'Flow-graph (*.json)|*.json'
 if ($dialog.ShowDialog() -ne 'OK') { exit 3 }
 Write-Output $dialog.FileName
@@ -60,6 +76,15 @@ def ask_save_path(current: Path) -> Path | None:
     return None if answer is None else Path(answer)
 
 
+def ask_open_path(current: Path) -> Path | None:
+    """Let the user pick a file to open. Gives None if they cancel."""
+
+    system = platform.system()
+    answer = _run_dialog(system, *_build_open_command(system, current.parent))
+
+    return None if answer is None else Path(answer)
+
+
 def ask_new_name(current_name: str) -> str | None:
     """Let the user type a new file name. Gives None if they cancel."""
 
@@ -79,6 +104,18 @@ def _build_save_command(system: str, current: Path) -> tuple[list[str], dict]:
 
     return ["zenity", "--file-selection", "--save",
             "--title=Save graph as", f"--filename={current}"], {}
+
+
+def _build_open_command(system: str, folder: Path) -> tuple[list[str], dict]:
+    """Make the command and extra settings for an "Open" dialog."""
+
+    if system == "Darwin":
+        return ["osascript", "-e", MAC_OPEN_SCRIPT, str(folder)], {}
+    if system == "Windows":
+        return _build_powershell(WINDOWS_OPEN_SCRIPT), {"FLOWGRAPH_FOLDER": str(folder)}
+
+    # The slash at the end makes zenity start inside the folder.
+    return ["zenity", "--file-selection", "--title=Open graph", f"--filename={folder}/"], {}
 
 
 def _build_name_command(system: str, current_name: str) -> tuple[list[str], dict]:

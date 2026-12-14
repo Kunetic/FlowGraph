@@ -34,6 +34,11 @@ export class GraphStore {
     return this.#graph !== this.#savedGraph;
   }
 
+  /** Stop tracking unsaved changes, because the user chose to drop them. */
+  discardChanges() {
+    this.#savedGraph = this.#graph;
+  }
+
   /** Take a changed graph, and remember the old one for undo. */
   apply(changedGraph) {
     if (changedGraph === this.#graph) {

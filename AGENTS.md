@@ -16,6 +16,7 @@ Build a general-purpose node-based graph tool that:
 - Includes automatic layout node placement
 - Flow-graphs can be viewed and edited in an html-based editor, by default in 2D but also supports 3D
 - The editor uses a small local Python server
+- Runs on Linux, Windows and macOS
 
 The use-case of the flow-graphs is to be able to:
 - Visualize complex systems and relationships

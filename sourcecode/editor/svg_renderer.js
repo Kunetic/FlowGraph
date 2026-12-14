@@ -19,15 +19,10 @@ const HANDLE_RADIUS = 6;
 export function drawGraph(svg, connectors, boxes, { selectedId }) {
   svg.replaceChildren(createArrowHead());
 
-  // Lines go on top of the boxes so they stay visible.
-  for (const box of boxes.values()) {
-    if (!box.isFree) {
-      svg.append(createNode(box));
-    }
-  }
-  for (const shape of shapeConnectors(connectors, boxes)) {
-    svg.append(createConnector(shape));
-  }
+  // Lines go behind the boxes. Their labels and handles go on top, to stay usable.
+  const drawn = shapeConnectors(connectors, boxes).map(createConnector);
+  const nodes = [...boxes.values()].filter((box) => !box.isFree).map(createNode);
+  svg.append(...drawn.map((parts) => parts.line), ...nodes, ...drawn.map((parts) => parts.top));
   markSelected(svg, selectedId);
 }
 
@@ -116,9 +111,11 @@ function createOpenButton(box) {
   return button;
 }
 
-/** Make a line with its arrow tips and optional label. */
+/** Make a line in two parts: what goes behind the nodes, and what goes on top. */
 function createConnector({ connector, path, start, end, labelX, labelY }) {
-  const group = createElement("g", { class: "connector", "data-id": connector.id });
+  const attributes = { class: "connector", "data-id": connector.id };
+  const behind = createElement("g", attributes);
+  const top = createElement("g", attributes);
   const line = createElement("path", { d: path, class: "line" });
   // A wide invisible copy of the line makes it easier to click.
   const clickArea = createElement("path", { d: path, class: "hit" });
@@ -132,11 +129,20 @@ function createConnector({ connector, path, start, end, labelX, labelY }) {
     line.setAttribute("marker-start", "url(#arrow)");
   }
 
-  // The label sits just above the line, so it does not cover short lines.
-  group.append(clickArea, line, createLabel(connector.label ?? "", labelX, labelY - LABEL_LIFT));
-  group.append(createHandle("from", start), createHandle("to", end));
+  behind.append(clickArea, line);
+  top.append(createLabel(connector.label ?? "", labelX, labelY - LABEL_LIFT));
+  top.append(createHandle("from", start), createHandle("to", end));
+  showHandlesOnHover(top, [behind, top]);
 
-  return group;
+  return { line: behind, top };
+}
+
+/** Show a line's handles while the mouse is on any part of it. */
+function showHandlesOnHover(top, parts) {
+  for (const part of parts) {
+    part.addEventListener("pointerenter", () => top.classList.add("hovered"));
+    part.addEventListener("pointerleave", () => top.classList.remove("hovered"));
+  }
 }
 
 /** Make the dot at a line end that you can drag. */

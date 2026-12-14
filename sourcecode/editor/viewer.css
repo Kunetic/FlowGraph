@@ -125,7 +125,7 @@ body {
   cursor: grab;
 }
 
-.connector:hover .handle,
+.connector.hovered .handle,
 .selected .handle {
   fill: #ffffff;
   stroke: #1d6fd6;
@@ -216,7 +216,7 @@ body {
 
 /* Stubs stand for nodes outside the current view. */
 .node.stub rect.box {
-  fill: none;
+  fill: #ffffff;
   stroke-dasharray: 5 4;
 }
 

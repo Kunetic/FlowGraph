@@ -1,7 +1,7 @@
 """The graph file that is open in the editor.
 
 This is the only place that knows which file that is.
-"Save as" and "Rename" change it, and later saves then go to the new file.
+"Open", "Save as" and "Rename" change it, and later saves then go to the new file.
 """
 
 import threading
@@ -54,6 +54,11 @@ class GraphDocument:
 
         return self._run_exclusively(lambda: self._save_to_chosen(graph, ask_path))
 
+    def open(self, ask_path: Callable[[Path], Path | None]) -> dict:
+        """Ask for another file and continue with that one."""
+
+        return self._run_exclusively(lambda: self._open_chosen(ask_path))
+
     def rename(self, ask_name: Callable[[str], str | None]) -> dict:
         """Ask for a new name and rename the open file."""
 
@@ -88,6 +93,21 @@ class GraphDocument:
         self._path = target.resolve()
 
         return _result("saved", fingerprint=read_fingerprint(target), name=target.name)
+
+    def _open_chosen(self, ask_path: Callable) -> dict:
+        """Switch to the file the user picks, if it is a proper graph."""
+
+        chosen = ask_path(self._path)
+        if chosen is None:
+            return _result("cancelled")
+
+        # A broken file is refused, so the current one stays open.
+        errors = build_graph_report(chosen)["errors"]
+        if errors:
+            return _result("invalid", errors=errors)
+        self._path = chosen.resolve()
+
+        return _result("opened", name=chosen.name)
 
     def _rename_to_chosen(self, ask_name: Callable) -> dict:
         """Give the open file the name the user types."""

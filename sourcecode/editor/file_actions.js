@@ -1,6 +1,6 @@
-// What the file menu does: Save, Save as and Rename.
+// What the file menu does: Open, Save, Save as and Rename.
 
-import { renameGraphFile, saveGraphAs } from "./graph_client.js";
+import { openGraphFile, renameGraphFile, saveGraphAs } from "./graph_client.js";
 
 export class FileActions {
   #store;
@@ -16,6 +16,25 @@ export class FileActions {
     this.#store = store;
     this.#topBar = topBar;
     this.#labelEditor = labelEditor;
+  }
+
+  /** Switch to a file picked in the system's dialog. */
+  async open() {
+    this.#labelEditor.commit();
+    if (this.#store.hasUnsavedChanges && !window.confirm("Discard unsaved changes?")) {
+      return;
+    }
+
+    await this.#run("Not opened", async () => {
+      const result = await openGraphFile();
+
+      // Loading the page again starts afresh with the new file.
+      if (result.status === "opened") {
+        this.#store.discardChanges();
+        window.location.replace(window.location.pathname);
+      }
+      return result;
+    });
   }
 
   /** Write the graph to the open file. */

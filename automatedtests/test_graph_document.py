@@ -55,6 +55,25 @@ class GraphDocumentTest(unittest.TestCase):
         self.assertEqual(self.document.rename(lambda _: None)["status"], "cancelled")
         self.assertEqual(self.names(), ["graph.json"])
 
+    def test_open_switches_to_another_graph(self) -> None:
+        """The picked file becomes the open one."""
+
+        other = self.folder / "other.json"
+        shutil.copy(EXAMPLE_PATH, other)
+
+        self.assertEqual(self.document.open(lambda _: other)["status"], "opened")
+        self.assertEqual(self.document.path, other)
+
+    def test_open_refuses_broken_file(self) -> None:
+        """A file that is not a graph leaves the current one open."""
+
+        (self.folder / "bad.json").write_text("{}", encoding="utf-8")
+
+        result = self.document.open(lambda _: self.folder / "bad.json")
+
+        self.assertEqual(result["status"], "invalid")
+        self.assertEqual(self.document.path, self.folder / "graph.json")
+
     def test_rename(self) -> None:
         """The file gets the new name, including a change of capitals only."""
 
