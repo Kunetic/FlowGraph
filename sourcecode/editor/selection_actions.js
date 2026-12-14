@@ -1,9 +1,10 @@
 // What the right click menu offers for the selected items.
 
 import { hasArrow } from "./arrows.js";
+import { layoutNodes } from "./auto_layout.js";
 import { showContextMenu } from "./context_menu.js";
 import { removeAttachment } from "./decorations.js";
-import { findItem, setArrow, setLabel, setSide } from "./graph_edits.js";
+import { arrangeLevel, findItem, setArrow, setLabel, setSide } from "./graph_edits.js";
 import { groupNodes, unpackNode } from "./nesting_edits.js";
 import { placeNodes } from "./node_placement.js";
 import { buildView } from "./view_builder.js";
@@ -43,8 +44,15 @@ export class SelectionActions {
       return;
     }
 
+    // Empty space has a menu for the whole level.
+    if (id === null) {
+      this.#actions.select(null);
+      showContextMenu(x, y, () => [{ label: "Arrange nodes", run: () => this.#arrange() }]);
+      return;
+    }
+
     // Right clicking something outside the selection selects just that.
-    if (id === null || !this.#canvas.selectedIds.has(id)) {
+    if (!this.#canvas.selectedIds.has(id)) {
       this.#actions.select(id);
     }
     // Outside nodes alone have nothing to offer.
@@ -68,6 +76,23 @@ export class SelectionActions {
     }
 
     return items;
+  }
+
+  /** Lay out this level's nodes afresh, and put all of it on screen. */
+  #arrange() {
+    const { nodes, stubs, connectors, freeEnds } = this.#canvas.view;
+    const boxes = [...nodes, ...stubs].map((item) => this.#canvas.boxes.get(item.id));
+    const places = layoutNodes(boxes, connectors);
+    const positions = {
+      nodes: new Map(nodes.map((node) => [node.id, places.get(node.id)])),
+      outside: new Map(stubs.map((stub) => [stub.nodeId, places.get(stub.id)])),
+    };
+    const freeLineIds = freeEnds.map((end) => end.connectorId);
+
+    this.#store.apply(
+      arrangeLevel(this.#store.graph, this.#canvas.viewId, positions, freeLineIds),
+    );
+    this.#canvas.fit();
   }
 
   /** The choices for a node's nested graph. */

@@ -13,6 +13,9 @@ export class CanvasView {
   #boxes = new Map();
   #selectedIds = new Set();
   #selectedIcon = null;
+  // Where nodes without a saved position were first put, by level.
+  // This keeps them still while you edit a level that was arranged automatically.
+  #firstPlaces = new Map();
   #iconListener = () => {};
 
   /**
@@ -53,7 +56,7 @@ export class CanvasView {
   render(graph) {
     const openId = new URLSearchParams(window.location.hash.slice(1)).get("open");
     this.#view = buildView(graph, openId);
-    this.#boxes = placeNodes(this.#view, graph.layout ?? {});
+    this.#boxes = this.#placeBoxes(graph.layout ?? {});
 
     // The selected decoration may be gone, for example after an undo.
     const icon = this.#selectedIcon;
@@ -151,6 +154,25 @@ export class CanvasView {
       && !ignoredIds.has(box.id)
       && x >= box.x && x <= box.x + box.width
       && y >= box.y && y <= box.y + box.height);
+  }
+
+  /** Place the boxes of the view, remembering where unsaved nodes were first put. */
+  #placeBoxes(layout) {
+    const first = this.#firstPlaces.get(this.viewId) ?? {};
+    const stubs = this.#view.stubs.map((stub) => ({ ...stub, saved: stub.saved ?? first[stub.id] }));
+    const boxes = placeNodes({ ...this.#view, stubs }, { ...first, ...layout });
+
+    const unsaved = [
+      ...this.#view.nodes.filter((node) => !Object.hasOwn(layout, node.id)),
+      ...this.#view.stubs.filter((stub) => stub.saved === undefined),
+    ];
+    for (const { id } of unsaved) {
+      const { x, y } = boxes.get(id);
+      first[id] ??= { x, y };
+    }
+    this.#firstPlaces.set(this.viewId, first);
+
+    return boxes;
   }
 
   /** Find the label of a node or connector on screen, as a position in the page. */

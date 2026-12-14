@@ -2,9 +2,11 @@
 // A node with decorations is taller, to make room for their icons.
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
-// Stubs for outside nodes stand to the left and right of everything else, until moved.
+// If no node has one, they are all arranged along their lines, outside nodes included.
+// Otherwise stubs for outside nodes stand left and right of everything else, until moved.
 // The free end of a line is a box without size.
 
+import { layoutNodes } from "./auto_layout.js";
 import { findIconHeight, TITLE_SPACING } from "./icon_layout.js";
 
 const BOX_WIDTH = 120;
@@ -28,8 +30,8 @@ const FREE_LINE_LENGTH = 100;
  *     A box per ID, in pixels.
  */
 export function placeNodes(view, layout) {
-  const nodeBoxes = placeViewNodes(view.nodes, layout);
-  const stubBoxes = placeStubs(view.stubs, nodeBoxes);
+  const isArranged = !view.nodes.some((node) => Object.hasOwn(layout, node.id));
+  const [nodeBoxes, stubBoxes] = isArranged ? arrangeView(view) : placeSaved(view, layout);
 
   const boxes = new Map([...nodeBoxes, ...stubBoxes].map((box) => [box.id, box]));
   placeFreeEnds(view, layout, boxes);
@@ -84,6 +86,22 @@ function placeViewNodes(nodes, layout) {
   });
 
   return [...saved, ...row];
+}
+
+/** Place a level that has saved positions. Gives the node boxes and the stub boxes. */
+function placeSaved(view, layout) {
+  const nodeBoxes = placeViewNodes(view.nodes, layout);
+
+  return [nodeBoxes, placeStubs(view.stubs, nodeBoxes)];
+}
+
+/** Lay out a level without saved positions. A stub that was moved stays where it was put. */
+function arrangeView({ nodes, stubs, connectors }) {
+  const boxes = [...nodes, ...stubs].map((item) => sizeBox(item, 0, 0));
+  const positions = layoutNodes(boxes, connectors);
+  const placed = boxes.map((box) => ({ ...box, ...positions.get(box.id), ...box.saved }));
+
+  return [placed.slice(0, nodes.length), placed.slice(nodes.length)];
 }
 
 /** Put moved stubs where they were put, and the others in a column on their own side. */

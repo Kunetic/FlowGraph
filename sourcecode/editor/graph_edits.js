@@ -38,6 +38,31 @@ export function moveNodes(graph, positions, viewPositions) {
 }
 
 /**
+ * Replace the positions on one level, for its nodes and its outside nodes.
+ * Free line ends lose their saved spots, so they are placed next to the other end.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {?string} viewId The level. Null is the top level.
+ * @param {{nodes: Map<string, object>, outside: Map<string, object>}} positions
+ *     Where each node and each outside node goes, by node ID.
+ * @param {string[]} freeLineIds The level's lines with a free end.
+ * @returns {object} The changed graph.
+ */
+export function arrangeLevel(graph, viewId, positions, freeLineIds) {
+  const moved = moveNodes(graph, positions.nodes, new Map());
+  for (const id of freeLineIds) {
+    delete moved.layout[id];
+  }
+
+  if (positions.outside.size === 0) {
+    return moved;
+  }
+  const level = Object.fromEntries([...positions.outside].map(([id, { x, y }]) => [id, { x, y }]));
+
+  return { ...moved, outside: { ...moved.outside, [viewId]: level } };
+}
+
+/**
  * Give a node a new size. Dragging the left or top edge also moves it.
  *
  * @param {object} graph The graph before the change.
