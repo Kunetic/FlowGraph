@@ -16,12 +16,41 @@ export function drawPath(nav, path) {
     }
     const link = document.createElement("a");
     link.textContent = step.label;
+    // A node dragged onto this link moves to that level.
+    link.dataset.dropLevel = step.id ?? "";
     link.href = step.id === null ? "#" : buildOpenAddress(step.id);
     return link;
   });
 
   nav.replaceChildren(...items.flatMap((item) => [" > ", item]).slice(1));
   nav.hidden = path.length === 0;
+}
+
+/**
+ * Find which step of the path is at a position in the window.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @returns {?string|undefined} The node ID, null for the top, or undefined if not on a link.
+ */
+export function findDropLevel(x, y) {
+  const link = document.elementFromPoint(x, y)?.closest("[data-drop-level]");
+  if (!link) {
+    return undefined;
+  }
+
+  return link.dataset.dropLevel || null;
+}
+
+/**
+ * Highlight the step a dragged node would move to.
+ *
+ * @param {?string|undefined} level As given by findDropLevel().
+ */
+export function markDropLevel(level) {
+  for (const link of document.querySelectorAll("[data-drop-level]")) {
+    link.classList.toggle("drop-target", (link.dataset.dropLevel || null) === level);
+  }
 }
 
 /**

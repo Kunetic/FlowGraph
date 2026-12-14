@@ -9,7 +9,8 @@ const DEFAULT_POSITION = { x: 12, y: 60 };
  *
  * @param {HTMLElement} panel The palette. Items name their kind in data-kind.
  * @param {Element} canvas Where items can be dropped.
- * @param {{onStart: () => void, onDrop: (kind: string, x: number, y: number) => void}} actions
+ * @param {{onStart: () => void, onMove: (x: number, y: number) => void, onEnd: () => void,
+ *     onDrop: (kind: string, x: number, y: number) => void}} actions
  */
 export function watchPalette(panel, canvas, actions) {
   let position = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? DEFAULT_POSITION;
@@ -24,7 +25,7 @@ export function watchPalette(panel, canvas, actions) {
 
     if (item !== null) {
       actions.onStart();
-      dragItem(event, item, canvas, actions.onDrop);
+      dragItem(event, item, canvas, actions);
     } else if (event.target.closest(".title") !== null) {
       dragPanel(event, panel, position, (moved) => {
         position = moved;
@@ -60,7 +61,7 @@ function dragPanel(start, panel, origin, onMoved) {
 }
 
 /** Carry a copy of an item with the mouse, and drop it if released on the drawing. */
-function dragItem(start, item, canvas, onDrop) {
+function dragItem(start, item, canvas, { onMove, onEnd, onDrop }) {
   const ghost = document.createElement("div");
   ghost.className = "palette-ghost";
   ghost.textContent = item.textContent;
@@ -71,8 +72,14 @@ function dragItem(start, item, canvas, onDrop) {
   follow(start);
   document.body.append(ghost);
 
-  followMouse(follow, (event) => {
+  const move = (event) => {
+    follow(event);
+    onMove(event.clientX, event.clientY);
+  };
+
+  followMouse(move, (event) => {
     ghost.remove();
+    onEnd();
     const below = document.elementFromPoint(event.clientX, event.clientY);
     if (event.type === "pointerup" && canvas.contains(below)) {
       onDrop(item.dataset.kind, event.clientX, event.clientY);

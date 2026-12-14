@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  addConnector, addNode, deleteItem, findItem, moveNode, setEnd, setLabel,
+  addConnector, addNode, deleteItem, findItem, moveIntoNode, moveNode, setEnd, setLabel,
 } from "../sourcecode/editor/graph_edits.js";
 
 const makeGraph = () => ({
@@ -116,4 +116,44 @@ test("deleting a node removes its contents and their lines", () => {
   assert.deepEqual(result.nodes.map((node) => node.id), ["b"]);
   assert.deepEqual(result.connectors.map((line) => line.id), ["e"]);
   assert.deepEqual(result.layout, {});
+});
+
+test("moving into a node keeps the lines and finds a free spot", () => {
+  const graph = makeGraph();
+  graph.nodes.push({ id: "inner", parent: "b" });
+  graph.layout.inner = { x: 5, y: 10 };
+
+  const result = moveIntoNode(graph, "a", "b", viewPositions);
+
+  assert.equal(findItem(result, "a").parent, "b");
+  assert.deepEqual(result.layout.a, { x: 5, y: 118, z: 3 });
+  assert.deepEqual(result.connectors, graph.connectors);
+});
+
+test("moving out to the top removes the parent", () => {
+  const graph = makeGraph();
+  graph.nodes[1].parent = "a";
+
+  const result = moveIntoNode(graph, "b", null, new Map());
+
+  assert.deepEqual(findItem(result, "b"), { id: "b" });
+});
+
+test("a node cannot move into itself or its own contents", () => {
+  const graph = makeGraph();
+  graph.nodes[1].parent = "a";
+
+  assert.equal(moveIntoNode(graph, "a", "a", viewPositions), graph);
+  assert.equal(moveIntoNode(graph, "a", "b", viewPositions), graph);
+});
+
+test("a loose line follows its node to the new level", () => {
+  const graph = makeGraph();
+  graph.connectors[0] = { id: "c", from: "a", parent: null };
+  graph.layout.c = { to: { x: 1, y: 1 } };
+
+  const result = moveIntoNode(graph, "a", "b", viewPositions);
+
+  assert.equal(findItem(result, "c").parent, "b");
+  assert.equal(Object.hasOwn(result.layout, "c"), false);
 });

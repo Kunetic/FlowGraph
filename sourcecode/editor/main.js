@@ -73,8 +73,8 @@ function connectMouse({ viewport, canvas, actions, drags, labelEditor }) {
     getBoxes: () => canvas.boxes,
     getScale: () => viewport.scale,
     onSelect: (id) => actions.select(id),
-    onDrag: (id, position) => drags.previewMove(id, position),
-    onDrop: (id, position) => drags.keepMove(id, position),
+    onDrag: (id, position, x, y) => drags.previewMove(id, position, x, y),
+    onDrop: (id, position, x, y) => drags.keepMove(id, position, x, y),
     onEndDrag: (id, end, x, y) => drags.previewEnd(id, end, x, y),
     onEndDrop: (id, end, x, y) => drags.keepEnd(id, end, x, y),
     onResize: (id, edges, dx, dy) => drags.previewResize(id, edges, dx, dy),
@@ -96,6 +96,8 @@ function connectPalette({ actions, labelEditor }) {
   element("palette").hidden = false;
   watchPalette(element("palette"), element("canvas"), {
     onStart: () => labelEditor.commit(),
+    onMove: (x, y) => actions.previewDrop(x, y),
+    onEnd: () => actions.endDropPreview(),
     onDrop: (kind, x, y) => actions.addFromPalette(kind, x, y),
   });
 }
@@ -111,6 +113,7 @@ function connectWindow(parts) {
     actions.select(null);
     canvas.render(store.graph);
     canvas.restoreCamera();
+    actions.continueNaming();
   });
 
   window.addEventListener("beforeunload", (event) => {

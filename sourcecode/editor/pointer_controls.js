@@ -12,7 +12,7 @@ const PIXELS_PER_LINE = 33;
  * @param {object} actions What to do:
  *     getBoxes() gives the boxes on screen, getScale() the zoom level,
  *     onSelect(id) takes null for empty space,
- *     onDrag(id, position) shows a move, onDrop(id, position) keeps it,
+ *     onDrag(id, position, x, y) shows a move, onDrop(id, position, x, y) keeps it,
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
  *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens,
@@ -85,8 +85,8 @@ function followNodeDrag(start, box, actions) {
   });
 
   followDrag(start, {
-    move: (event) => actions.onDrag(box.id, positionFor(event)),
-    drop: (event) => actions.onDrop(box.id, positionFor(event)),
+    move: (event) => actions.onDrag(box.id, positionFor(event), event.clientX, event.clientY),
+    drop: (event) => actions.onDrop(box.id, positionFor(event), event.clientX, event.clientY),
     cancel: () => actions.onCancel(),
   });
 }

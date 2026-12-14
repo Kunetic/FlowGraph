@@ -89,6 +89,14 @@ export class CanvasView {
       && y >= box.y && y <= box.y + box.height);
   }
 
+  /** Find a node at a position on the drawing, ignoring stubs and one given node. */
+  findNodeAt({ x, y }, ignoredId = null) {
+    return [...this.#boxes.values()].findLast((box) => !box.isFree && !box.side
+      && box.id !== ignoredId
+      && x >= box.x && x <= box.x + box.width
+      && y >= box.y && y <= box.y + box.height);
+  }
+
   /** Find the label of a node or connector on screen, as a position in the page. */
   findLabelCenter(id) {
     const label = this.#svg.querySelector(`[data-id="${CSS.escape(id)}"] [data-label]`);

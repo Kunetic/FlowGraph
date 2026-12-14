@@ -157,6 +157,15 @@ body {
   stroke-width: 2;
 }
 
+#path a {
+  padding: 8px;
+}
+
+#path a.drop-target {
+  background: #d9e2ec;
+  outline: 2px solid #1d6fd6;
+}
+
 .node.drop-target rect.box {
   stroke: #1d6fd6;
   stroke-width: 3;

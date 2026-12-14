@@ -2,7 +2,7 @@
 
 import { buildOpenAddress } from "./breadcrumb.js";
 import {
-  addConnector, addNode, deleteItem, findContents, findItem, setLabel,
+  addConnector, addNode, deleteItem, findContents, findItem, findSpotInside, setLabel,
 } from "./graph_edits.js";
 
 const NEW_NODE_LABEL = "Label";
@@ -15,6 +15,7 @@ export class CanvasActions {
   #canvas;
   #labelEditor;
   #viewport;
+  #pendingNodeId = null;
 
   /**
    * @param {import("./graph_store.js").GraphStore} store
@@ -42,17 +43,38 @@ export class CanvasActions {
     this.#store.apply(setLabel(this.#store.graph, id, label));
   }
 
+  /** Light up the node that a palette item is held over. */
+  previewDrop(clientX, clientY) {
+    const target = this.#canvas.findNodeAt(this.#viewport.toDrawing(clientX, clientY));
+    this.#canvas.markDropTarget(target?.id ?? null);
+  }
+
+  /** Stop lighting up drop targets. */
+  endDropPreview() {
+    this.#canvas.markDropTarget(null);
+  }
+
   /** Add a node or line that was dropped from the palette. */
   addFromPalette(kind, clientX, clientY) {
     const point = this.#viewport.toDrawing(clientX, clientY);
-    const added = kind === "node" ? this.#addNodeAt(point) : this.#addLineAt(point);
+    if (kind === "node") {
+      this.#addNode(point);
+      return;
+    }
 
+    const added = this.#addLineAt(point);
     this.#store.apply(added.graph);
     this.select(added.id);
+  }
 
-    // A new node is named straight away.
-    if (kind === "node") {
-      this.#editLabel(findItem(this.#store.graph, added.id), true);
+  /** After opening a node to show a new arrival, name it. Call once the view is drawn. */
+  continueNaming() {
+    const nodeId = this.#pendingNodeId;
+    this.#pendingNodeId = null;
+
+    if (nodeId !== null && this.#canvas.boxes.has(nodeId)) {
+      this.#canvas.fit();
+      this.#startNaming(nodeId);
     }
   }
 
@@ -100,19 +122,32 @@ export class CanvasActions {
     this.#labelEditor.open(item.id, item.label ?? "", center, selectAll);
   }
 
-  /** Make a node centered on a point, on the current level. */
-  #addNodeAt(point) {
-    const position = {
-      x: Math.round(point.x - NEW_NODE_OFFSET.x),
-      y: Math.round(point.y - NEW_NODE_OFFSET.y),
-    };
-    const where = {
-      parentId: this.#canvas.viewId, position, viewPositions: this.#canvas.findNodePositions(),
-    };
+  /** Add a node. Dropped on another node, it goes inside and that node is opened. */
+  #addNode(point) {
+    const target = this.#canvas.findNodeAt(point);
+    const position = target === undefined
+      ? { x: Math.round(point.x - NEW_NODE_OFFSET.x), y: Math.round(point.y - NEW_NODE_OFFSET.y) }
+      : findSpotInside(this.#store.graph, target.id);
+    const added = addNode(this.#store.graph, {
+      parentId: target?.id ?? this.#canvas.viewId,
+      position,
+      viewPositions: this.#canvas.findNodePositions(),
+    });
+    this.#store.apply(setLabel(added.graph, added.id, NEW_NODE_LABEL));
 
-    const added = addNode(this.#store.graph, where);
+    // A new node is named straight away, once it is on screen.
+    if (target === undefined) {
+      this.#startNaming(added.id);
+    } else {
+      this.#pendingNodeId = added.id;
+      this.open(target.id);
+    }
+  }
 
-    return { ...added, graph: setLabel(added.graph, added.id, NEW_NODE_LABEL) };
+  /** Select a new node and type its name. */
+  #startNaming(nodeId) {
+    this.select(nodeId);
+    this.#editLabel(findItem(this.#store.graph, nodeId), true);
   }
 
   /** Make a line. Dropped on a node, it starts there and the arrow end is free. */

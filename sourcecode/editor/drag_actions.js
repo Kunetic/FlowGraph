@@ -1,7 +1,8 @@
 // What happens while you drag something on the canvas, and when you let go.
 
+import { findDropLevel, markDropLevel } from "./breadcrumb.js";
 import { resizeBox } from "./box_resize.js";
-import { findItem, moveNode, resizeNode, setEnd } from "./graph_edits.js";
+import { findItem, moveIntoNode, moveNode, resizeNode, setEnd } from "./graph_edits.js";
 
 export class DragActions {
   #store;
@@ -19,19 +20,31 @@ export class DragActions {
     this.#viewport = viewport;
   }
 
-  /** Show a node where it is being dragged, without changing the graph yet. */
-  previewMove(nodeId, position) {
+  /** Show a node where it is being dragged, and what it would be dropped into. */
+  previewMove(nodeId, position, clientX, clientY) {
     this.#previewBox(nodeId, position);
+
+    const { level, target } = this.#findDropTarget(nodeId, clientX, clientY);
+    markDropLevel(level);
+    this.#canvas.markDropTarget(target?.id ?? null);
   }
 
-  /** Put a dragged node where it was dropped. */
-  keepMove(nodeId, position) {
+  /** Put a dragged node where it was dropped: on the path, into a node, or just moved. */
+  keepMove(nodeId, position, clientX, clientY) {
+    markDropLevel(undefined);
     if (findItem(this.#store.graph, nodeId) === undefined) {
       return;
     }
 
+    const { level, target } = this.#findDropTarget(nodeId, clientX, clientY);
+    const parentId = level !== undefined ? level : target?.id;
     const positions = this.#canvas.findNodePositions();
-    this.#store.apply(moveNode(this.#store.graph, nodeId, position, positions));
+    this.#store.apply(parentId === undefined
+      ? moveNode(this.#store.graph, nodeId, position, positions)
+      : moveIntoNode(this.#store.graph, nodeId, parentId, positions));
+
+    // Clear the preview in case nothing changed.
+    this.#canvas.render(this.#store.graph);
   }
 
   /** Show a node at the size it is being dragged to. */
@@ -85,7 +98,17 @@ export class DragActions {
 
   /** Forget a drag that was interrupted. */
   cancel() {
+    markDropLevel(undefined);
     this.#canvas.render(this.#store.graph);
+  }
+
+  /** Find the path step or node under the mouse. */
+  #findDropTarget(nodeId, clientX, clientY) {
+    const level = findDropLevel(clientX, clientY);
+    const point = this.#viewport.toDrawing(clientX, clientY);
+    const target = level === undefined ? this.#canvas.findNodeAt(point, nodeId) : undefined;
+
+    return { level, target };
   }
 
   /** Draw the view with one box changed. */
