@@ -12,43 +12,64 @@ const LABEL_LIFT = 9;
  * @param {SVGSVGElement} svg The element to draw in.
  * @param {object[]} connectors The lines of the view.
  * @param {Map<string, object>} boxes The boxes from placeNodes().
- * @param {(nodeId: string) => void} onOpen Called when a container is double-clicked.
+ * @param {{selectedId: ?string, keepOrigin: boolean}} options
+ *     Set keepOrigin when redrawing the same view, so the drawing does not shift around.
  */
-export function drawGraph(svg, connectors, boxes, onOpen) {
-  fitToContent(svg, [...boxes.values()]);
+export function drawGraph(svg, connectors, boxes, { selectedId, keepOrigin }) {
+  fitToContent(svg, [...boxes.values()], keepOrigin);
   svg.replaceChildren(createArrowHead());
 
   // Lines go on top of the boxes so they stay visible.
   for (const box of boxes.values()) {
-    svg.append(createNode(box, onOpen));
+    svg.append(createNode(box));
   }
   for (const shape of shapeConnectors(connectors, boxes)) {
     svg.append(createConnector(shape));
   }
+  markSelected(svg, selectedId);
+}
+
+/**
+ * Highlight one node or connector without redrawing.
+ *
+ * @param {SVGSVGElement} svg The drawing.
+ * @param {?string} selectedId What to highlight, or null for nothing.
+ */
+export function markSelected(svg, selectedId) {
+  for (const element of svg.querySelectorAll("[data-id]")) {
+    element.classList.toggle("selected", element.getAttribute("data-id") === selectedId);
+  }
 }
 
 /** Size the drawing so every box is on it. The page scrolls if it is large. */
-function fitToContent(svg, boxes) {
+function fitToContent(svg, boxes, keepOrigin) {
   if (boxes.length === 0) {
     return;
   }
+  const previous = keepOrigin ? svg.viewBox.baseVal : null;
 
   // Positions may be negative, so measure from the leftmost and highest box.
-  const left = Math.min(...boxes.map((box) => box.x)) - MARGIN;
-  const top = Math.min(...boxes.map((box) => box.y)) - MARGIN;
+  // While editing, the corner only moves when something no longer fits.
+  const left = Math.min(previous?.x ?? Infinity, ...boxes.map((box) => box.x - MARGIN));
+  const top = Math.min(previous?.y ?? Infinity, ...boxes.map((box) => box.y - MARGIN));
+  const shiftX = (previous?.x ?? left) - left;
+  const shiftY = (previous?.y ?? top) - top;
   const width = Math.max(...boxes.map((box) => box.x + box.width)) + MARGIN - left;
   const height = Math.max(...boxes.map((box) => box.y + box.height)) + MARGIN - top;
 
   svg.setAttribute("viewBox", `${left} ${top} ${width} ${height}`);
   svg.setAttribute("width", width);
   svg.setAttribute("height", height);
+
+  // Scroll along if the corner moved, so things stay where they are on screen.
+  window.scrollBy(shiftX, shiftY);
 }
 
 /** Make the arrow tip that the lines share. */
 function createArrowHead() {
   const marker = createElement("marker", {
     id: "arrow", viewBox: "0 0 10 10", refX: 10, refY: 5,
-    markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse",
+    markerWidth: 10, markerHeight: 10, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse",
   });
   marker.append(createElement("path", { d: "M 0 0 L 10 5 L 0 10 z" }));
 
@@ -56,7 +77,7 @@ function createArrowHead() {
 }
 
 /** Make a box with its label. A container gets a marker and can be opened. */
-function createNode(box, onOpen) {
+function createNode(box) {
   const kind = box.side ? "node stub" : box.isContainer ? "node container" : "node";
   const group = createElement("g", { class: kind });
   const rect = createElement("rect", {
@@ -65,8 +86,9 @@ function createNode(box, onOpen) {
   const label = box.isContainer ? `${box.label} ▸` : box.label;
   group.append(rect, createText(label, box.x + box.width / 2, box.y + box.height / 2));
 
-  if (box.isContainer) {
-    group.addEventListener("dblclick", () => onOpen(box.id));
+  // Stubs get no ID, so they cannot be selected.
+  if (!box.side) {
+    group.setAttribute("data-id", box.id);
   }
 
   return group;
@@ -74,8 +96,10 @@ function createNode(box, onOpen) {
 
 /** Make a line with its arrow tips and optional label. */
 function createConnector({ connector, path, labelX, labelY }) {
-  const group = createElement("g", { class: "connector" });
-  const line = createElement("path", { d: path });
+  const group = createElement("g", { class: "connector", "data-id": connector.id });
+  const line = createElement("path", { d: path, class: "line" });
+  // A wide invisible copy of the line makes it easier to click.
+  const clickArea = createElement("path", { d: path, class: "hit" });
   const arrow = connector.arrow ?? "forward";
 
   // Without an arrow setting, the tip is at the "to" end only.
@@ -87,7 +111,7 @@ function createConnector({ connector, path, labelX, labelY }) {
   }
 
   // The label sits just above the line, so it does not cover short lines.
-  group.append(line, createText(connector.label ?? "", labelX, labelY - LABEL_LIFT));
+  group.append(clickArea, line, createText(connector.label ?? "", labelX, labelY - LABEL_LIFT));
 
   return group;
 }

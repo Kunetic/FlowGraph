@@ -6,7 +6,7 @@ This module puts that answer together for the web server.
 
 from pathlib import Path
 
-from sourcecode.server.graph_file import load_graph
+from sourcecode.server.graph_file import load_graph, read_fingerprint
 from sourcecode.server.graph_validation import find_graph_errors
 
 
@@ -15,6 +15,8 @@ def build_graph_report(path: Path) -> dict:
 
     # Reading can fail if the file is missing or is not proper JSON.
     try:
+        # Taken first: a change made while reading then blocks the next save.
+        fingerprint = read_fingerprint(path)
         graph = load_graph(path)
     except OSError as error:
         return _failed_report([f"Cannot read {path}: {error.strerror}."])
@@ -25,10 +27,10 @@ def build_graph_report(path: Path) -> dict:
     if errors:
         return _failed_report(errors)
 
-    return {"graph": graph, "errors": []}
+    return {"graph": graph, "errors": [], "fingerprint": fingerprint}
 
 
 def _failed_report(errors: list[str]) -> dict:
     """Make the answer for a graph that cannot be shown."""
 
-    return {"graph": None, "errors": errors}
+    return {"graph": None, "errors": errors, "fingerprint": None}

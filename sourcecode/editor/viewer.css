@@ -1,4 +1,4 @@
-/* How the viewer page looks. */
+/* How the editor page looks. */
 
 body {
   margin: 0;
@@ -23,13 +23,41 @@ body {
 
 svg {
   user-select: none;
+  overflow: visible;
+}
+
+/* The right side is kept free for the panel. */
+#toolbar {
+  padding: 8px 300px 8px 16px;
+}
+
+#status {
+  margin-left: 12px;
+  color: #a61b1b;
+}
+
+/* The panel stays in the corner while you scroll. */
+#panel {
+  position: fixed;
+  top: 8px;
+  right: 16px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+}
+
+.node[data-id] {
+  cursor: move;
+}
+
+.selected rect,
+.selected path.line {
+  stroke: #1d6fd6;
+  stroke-width: 3;
 }
 
 /* A thicker edge shows that a box can be opened. */
-.node.container {
-  cursor: pointer;
-}
-
 .node.container rect {
   stroke-width: 2.5;
 }
@@ -50,6 +78,15 @@ svg {
   fill: none;
   stroke: #334e68;
   stroke-width: 1.5;
+}
+
+.connector path.hit {
+  stroke: transparent;
+  stroke-width: 12;
+}
+
+.connector {
+  cursor: pointer;
 }
 
 /* A white edge around the text keeps it readable on top of lines. */

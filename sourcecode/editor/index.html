@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The viewer page. main.js fills it with the graph, or with a list of problems. -->
+<!-- The editor page. main.js fills it with the graph, or with a list of problems. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -9,7 +9,14 @@
 </head>
 <body>
   <ul id="errors" hidden></ul>
+  <header id="toolbar" hidden>
+    <button id="save" type="button" title="Ctrl+S"></button>
+    <span id="status" role="status"></span>
+  </header>
   <nav id="path" hidden></nav>
+  <aside id="panel" hidden>
+    <label>Label <input id="label" type="text" autocomplete="off"></label>
+  </aside>
   <svg id="canvas"></svg>
 </body>
 </html>

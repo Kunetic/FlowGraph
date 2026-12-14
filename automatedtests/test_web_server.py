@@ -1,6 +1,8 @@
 """Tests for what the web server hands out and what it refuses."""
 
 import json
+import shutil
+import tempfile
 import threading
 import unittest
 from http.client import HTTPConnection
@@ -24,8 +26,14 @@ class WebServerTest(unittest.TestCase):
         quiet.start()
         self.addCleanup(quiet.stop)
 
+        # Saving changes the file, so serve a copy of the example.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        graph_path = Path(folder.name) / "graph.json"
+        shutil.copy(EXAMPLE_PATH, graph_path)
+
         # Port 0 lets the computer pick any free port.
-        self.server = create_server(EXAMPLE_PATH, EDITOR_FOLDER, "127.0.0.1", 0)
+        self.server = create_server(graph_path, EDITOR_FOLDER, "127.0.0.1", 0)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -39,6 +47,31 @@ class WebServerTest(unittest.TestCase):
         response = connection.getresponse()
 
         return response.status, response.getheader("Content-Type"), response.read()
+
+    def save(self, body: str) -> int:
+        """Send a save request and return the status."""
+
+        connection = HTTPConnection(*self.server.server_address)
+        self.addCleanup(connection.close)
+        connection.request("PUT", "/api/graph", body=body)
+
+        return connection.getresponse().status
+
+    def test_saves_graph_once_per_fingerprint(self) -> None:
+        """A save works, and repeating it with the old fingerprint does not."""
+
+        report = json.loads(self.request("/api/graph")[2])
+        report["graph"]["nodes"][0]["label"] = "Changed"
+        body = json.dumps(report)
+
+        self.assertEqual(self.save(body), 200)
+        self.assertEqual(self.save(body), 409)
+
+    def test_refuses_nonsense_upload(self) -> None:
+        """A save request without a graph is turned away."""
+
+        for body in ("", "{", "[]", "{}"):
+            self.assertEqual(self.save(body), 400, body)
 
     def test_serves_page(self) -> None:
         """The start address gives the viewer page."""
