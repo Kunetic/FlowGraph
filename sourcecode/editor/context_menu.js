@@ -7,7 +7,8 @@ let openMenu = null;
  *
  * @param {number} x
  * @param {number} y
- * @param {{label: string, run: () => void}[]} items The choices, from top to bottom.
+ * @param {{label: string, run: () => void, checked?: boolean}[]} items The choices, from top
+ *     to bottom. Items with "checked" are shown as checkboxes.
  */
 export function showContextMenu(x, y, items) {
   openMenu?.close();
@@ -26,11 +27,15 @@ export function showContextMenu(x, y, items) {
 }
 
 /** Make one line of the menu. */
-function createItem({ label, run }) {
+function createItem({ label, run, checked }) {
   const item = document.createElement("li");
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = label;
+  if (checked !== undefined) {
+    button.setAttribute("role", "menuitemcheckbox");
+    button.setAttribute("aria-checked", String(checked));
+  }
   button.addEventListener("click", () => {
     openMenu.close();
     run();

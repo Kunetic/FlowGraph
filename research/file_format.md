@@ -31,7 +31,7 @@ A flow-graph is one JSON file.
 | `to`    | no       | Node ID. Leave out for a free end.                |
 | `label` | no       | Text                                              |
 | `meta`  | no       | Object                                            |
-| `arrow` | no       | `"both"` or `"none"`. Without it, points to `to`. |
+| `arrow` | no       | `"both"`, `"tail"` (points to `from` only) or `"none"`. Without it, points to `to`. |
 | `parent`| no       | Only for lines with a free end, see below.        |
 
 ### Free ends

@@ -1,6 +1,8 @@
 // The changes you can make to a graph.
 // Each one returns a new graph and leaves the old one alone, which makes undo simple.
 
+import { withArrow } from "./arrows.js";
+
 /**
  * Move a node to a new position.
  * The other nodes in view get their positions saved too, so they do not jump around.
@@ -108,6 +110,23 @@ export function setEnd(graph, connectorId, end, target, viewId, shown = {}) {
   settleFreeEnds(connector, points, viewId, shown);
 
   return storeConnector(graph, original, connector, points);
+}
+
+/**
+ * Turn the arrow tip at one end of some lines on or off.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string[]} connectorIds The lines to change.
+ * @param {"from"|"to"} end The head is at "to" and the tail at "from".
+ * @param {boolean} isOn
+ * @returns {object} The changed graph.
+ */
+export function setArrow(graph, connectorIds, end, isOn) {
+  const connectors = graph.connectors.map((line) => (
+    connectorIds.includes(line.id) ? withArrow(line, end, isOn) : line
+  ));
+
+  return { ...graph, connectors };
 }
 
 /**

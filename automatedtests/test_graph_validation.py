@@ -96,6 +96,13 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["nodes"][0]["id"] = ["editor"]
         self.assert_error("\"id\" must be")
 
+    def test_tail_arrow(self) -> None:
+        """An arrow at the "from" end only is allowed."""
+
+        self.graph["connectors"][0]["arrow"] = "tail"
+
+        self.assertEqual(find_graph_errors(self.graph), [])
+
     def test_unknown_arrow(self) -> None:
         """An arrow style we do not know is reported."""
 

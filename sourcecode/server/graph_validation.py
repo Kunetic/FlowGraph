@@ -8,7 +8,7 @@ The format itself is written down in research/file_format.md.
 import math
 
 FORMAT_VERSION = 1
-ARROW_VALUES = ("both", "none")
+ARROW_VALUES = ("both", "tail", "none")
 
 TOP_FIELDS = ("version", "nodes", "connectors", "layout")
 NODE_FIELDS = ("id", "label", "meta", "parent", "nested")
@@ -263,7 +263,7 @@ FIELD_RULES = {
     "nested": (_is_flag, "true or false"),
     "label": (_is_text, "text"),
     "meta": (_is_object, "an object"),
-    "arrow": (_is_arrow, "\"both\" or \"none\""),
+    "arrow": (_is_arrow, "\"both\", \"tail\" or \"none\""),
     "x": (_is_number, "a number"),
     "y": (_is_number, "a number"),
     "z": (_is_number, "a number"),

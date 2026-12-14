@@ -96,6 +96,19 @@ body {
   background: #d9e2ec;
 }
 
+.popup-menu [role="menuitemcheckbox"] {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.popup-menu [role="menuitemcheckbox"]::before {
+  content: "☐";
+}
+
+.popup-menu [aria-checked="true"]::before {
+  content: "☑";
+}
+
 .popup-menu kbd {
   font: inherit;
   color: #627d98;

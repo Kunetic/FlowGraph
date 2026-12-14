@@ -1,12 +1,14 @@
 // What the right click menu offers for the selected items.
 
+import { hasArrow } from "./arrows.js";
 import { showContextMenu } from "./context_menu.js";
-import { findContents, findItem, setLabel } from "./graph_edits.js";
+import { findContents, findItem, setArrow, setLabel } from "./graph_edits.js";
 import { deleteContents, groupNodes, unpackNode } from "./nesting_edits.js";
 import { placeNodes } from "./node_placement.js";
 import { buildView } from "./view_builder.js";
 
 const GROUP_LABEL = "Label";
+const ARROW_CHOICES = [["Arrow head", "to"], ["Arrow tail", "from"]];
 
 export class SelectionActions {
   #store;
@@ -42,7 +44,7 @@ export class SelectionActions {
     const selected = [...this.#canvas.selectedIds];
     const nodeIds = this.#canvas.view.nodes.map((node) => node.id)
       .filter((id) => selected.includes(id));
-    const items = [];
+    const items = this.#listArrowItems(selected);
 
     // Unpacking only makes sense for one nested node.
     const single = selected.length === 1 ? this.#canvas.boxes.get(selected[0]) : undefined;
@@ -56,6 +58,23 @@ export class SelectionActions {
     items.push({ label: "Delete", run: () => this.#actions.deleteSelected() });
 
     return items;
+  }
+
+  /** Checkboxes for the arrow tips of the selected lines. */
+  #listArrowItems(selected) {
+    const lines = this.#store.graph.connectors.filter((line) => selected.includes(line.id));
+    if (lines.length === 0) {
+      return [];
+    }
+    const ids = lines.map((line) => line.id);
+
+    // A box is checked when every selected line has that tip.
+    return ARROW_CHOICES.map(([label, end]) => {
+      const checked = lines.every((line) => hasArrow(line, end));
+      const run = () => this.#store.apply(setArrow(this.#store.graph, ids, end, !checked));
+
+      return { label, checked, run };
+    });
   }
 
   /** Move a node's contents up next to it, keeping how they are arranged. */

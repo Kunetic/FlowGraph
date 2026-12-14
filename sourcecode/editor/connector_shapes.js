@@ -1,25 +1,12 @@
 // Works out the path of each connector line between node boxes.
 
+import { hasArrow } from "./arrows.js";
+
 const PARALLEL_SPACING = 18;
 const LOOP_SIZE = 30;
 
 /** Length of an arrow tip. The line stops this far short of an end that has one. */
 export const ARROW_LENGTH = 10;
-
-/**
- * Check whether a connector has an arrow tip at one of its ends.
- *
- * @param {{arrow?: string}} connector
- * @param {"from"|"to"} end
- * @returns {boolean}
- */
-export function hasArrow(connector, end) {
-  if (connector.arrow === "none") {
-    return false;
-  }
-
-  return end === "to" || connector.arrow === "both";
-}
 
 /**
  * Give every connector an SVG path and a spot for its label.

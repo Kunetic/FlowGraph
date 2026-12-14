@@ -1,6 +1,7 @@
 // Draws the graph as SVG: boxes for nodes, then lines with arrows and labels.
 
-import { ARROW_LENGTH, hasArrow, shapeConnectors } from "./connector_shapes.js";
+import { hasArrow } from "./arrows.js";
+import { ARROW_LENGTH, shapeConnectors } from "./connector_shapes.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const LABEL_LIFT = 9;
