@@ -1,6 +1,7 @@
 // The course of a line that has to leave or arrive on a given side.
 // It runs straight out from the side and bends toward the other end.
 // If the other end is behind that side, the line goes around its own node first.
+// A line from a node to itself goes around from one side to the other.
 
 import { findCenter, findEdgePoint } from "./box_geometry.js";
 
@@ -26,12 +27,13 @@ export function findRoute(fromBox, toBox, { from, to }) {
 
   // The places the line passes, each with the direction it travels there.
   const stops = [];
+  const isLoop = fromBox === toBox && from !== undefined && to !== undefined;
   if (from) {
     stops.push({ point: from, heading: from.normal });
-    stops.push(...goAround(fromBox, from, last, -1));
+    stops.push(...(isLoop ? loopAround(fromBox, from, to) : goAround(fromBox, from, last, -1)));
   }
   if (to) {
-    stops.push(...goAround(toBox, to, first, 1));
+    stops.push(...(isLoop ? [] : goAround(toBox, to, first, 1)));
     stops.push({ point: to, heading: flip(to.normal) });
   }
 
@@ -60,6 +62,29 @@ function goAround(box, { x, y, normal }, other, turn) {
   const point = { ...center, [along]: center[along] + offset };
 
   return [{ point, heading: { x: normal.x * turn, y: normal.y * turn } }];
+}
+
+/** The stop that takes a line from one side of a node to another side of the same node. */
+function loopAround(box, { normal: out }, { normal: back }) {
+  const turn = out.x * back.x + out.y * back.y;
+  // Both ends on one side need no help.
+  if (turn === 1) {
+    return [];
+  }
+
+  // Opposite sides are joined below or right of the node, neighbours around their corner.
+  const beside = out.x !== 0 ? { x: 0, y: 1 } : { x: 1, y: 0 };
+  const toward = turn === -1 ? beside : { x: out.x + back.x, y: out.y + back.y };
+  const center = findCenter(box);
+  const point = {
+    x: center.x + toward.x * (box.width / 2 + CLEARANCE),
+    y: center.y + toward.y * (box.height / 2 + CLEARANCE),
+  };
+  // Around a corner, the line travels halfway between leaving one side and entering the other.
+  const half = { x: (back.x - out.x) / Math.SQRT2, y: (back.y - out.y) / Math.SQRT2 };
+  const heading = turn === -1 ? back : half;
+
+  return [{ point, heading }];
 }
 
 /** The stop for an end without a side, heading along the line. */

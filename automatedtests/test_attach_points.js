@@ -64,3 +64,18 @@ test("a line goes around its own node when the other end is behind the side", ()
   assert.equal(shape.path.match(/C/g).length, 2);
   assert.ok(shape.labelY < 0 || shape.labelY > 60, shape.path);
 });
+
+test("a line from a node to itself has no empty or doubled pieces", () => {
+  const sides = ["top", "right", "bottom", "left"];
+
+  for (const [fromSide, toSide] of sides.flatMap((a) => sides.map((b) => [a, b]))) {
+    const [{ path }] = shapeConnectors(
+      [{ id: "1", from: "a", to: "a", fromSide, toSide, arrow: "none" }], boxes,
+    );
+    const ends = [path.match(/^M (\S+ \S+)/)[1],
+      ...[...path.matchAll(/C [^,]+, [^,]+, (\S+ \S+)/g)].map((match) => match[1])];
+
+    assert.equal(ends.length, fromSide === toSide ? 2 : 3, path);
+    assert.equal(new Set(ends).size, ends.length, path);
+  }
+});

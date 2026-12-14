@@ -36,7 +36,8 @@ export class SelectionActions {
     this.#actions.commitTyping();
     if (iconIndex !== undefined) {
       this.#actions.selectIcon(id, iconIndex);
-      showContextMenu(x, y, [this.#makeRemoveItem(id, iconIndex)]);
+      const remove = this.#makeRemoveItem(id, iconIndex);
+      showContextMenu(x, y, () => [remove]);
       return;
     }
 
@@ -45,7 +46,7 @@ export class SelectionActions {
       this.#actions.select(id);
     }
     if (this.#canvas.selectedIds.size > 0) {
-      showContextMenu(x, y, this.#listItems());
+      showContextMenu(x, y, () => this.#listItems());
     }
   }
 
@@ -98,7 +99,7 @@ export class SelectionActions {
     const checked = lines.every((line) => hasArrow(line, end));
     const run = () => this.#store.apply(setArrow(this.#store.graph, ids, end, !checked));
 
-    return { label, checked, run };
+    return { label, checked, run, keepOpen: true };
   }
 
   /** One button per side. The one that every selected line uses is marked. */
@@ -107,6 +108,7 @@ export class SelectionActions {
       label,
       name,
       checked: lines.every((line) => (line[`${end}Side`] ?? null) === side),
+      keepOpen: true,
       run: () => this.#store.apply(setSide(this.#store.graph, ids, end, side)),
     }));
   }
