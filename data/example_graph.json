@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "nodes": [
+    { "id": "editor", "label": "Editor" },
+    { "id": "server", "label": "Python server" },
+    { "id": "loader", "label": "File loader", "parent": "server" },
+    { "id": "graph_file", "label": "Graph file", "meta": { "note": "Shared with the AI" } }
+  ],
+  "connectors": [
+    { "id": "c1", "from": "editor", "to": "server", "label": "HTTP" },
+    { "id": "c2", "from": "loader", "to": "graph_file", "label": "reads and writes", "arrow": "both" }
+  ],
+  "layout": {
+    "editor": { "x": 0, "y": 0 },
+    "server": { "x": 240, "y": 0 }
+  }
+}

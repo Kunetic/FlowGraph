@@ -1,0 +1,46 @@
+/* How the viewer page looks. */
+
+body {
+  margin: 0;
+  font-family: sans-serif;
+  font-size: 14px;
+  background: #ffffff;
+  color: #1f2933;
+}
+
+#errors {
+  color: #a61b1b;
+}
+
+.node rect {
+  fill: #eef2f7;
+  stroke: #52606d;
+}
+
+.node.container rect {
+  fill: #fafbfc;
+}
+
+.node text,
+.connector text {
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.connector path {
+  fill: none;
+  stroke: #334e68;
+  stroke-width: 1.5;
+}
+
+/* A white edge around the text keeps it readable on top of lines. */
+.connector text {
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+
+marker path {
+  fill: #334e68;
+}

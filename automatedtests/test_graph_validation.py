@@ -1,0 +1,116 @@
+"""Tests for finding mistakes in a graph."""
+
+import unittest
+from pathlib import Path
+
+from sourcecode.server.graph_file import load_graph
+from sourcecode.server.graph_validation import find_graph_errors
+
+EXAMPLE_PATH = Path(__file__).parent.parent / "data" / "example_graph.json"
+
+
+class GraphValidationTest(unittest.TestCase):
+    """Break the example graph in one way at a time and check we notice."""
+
+    def setUp(self) -> None:
+        """Start every test with a fresh, correct graph."""
+
+        self.graph = load_graph(EXAMPLE_PATH)
+
+    def assert_error(self, text: str) -> None:
+        """Expect exactly one error that mentions the given text."""
+
+        errors = find_graph_errors(self.graph)
+
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn(text, errors[0])
+
+    def test_example_is_valid(self) -> None:
+        """The example graph has no mistakes."""
+
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+    def test_file_is_not_an_object(self) -> None:
+        """A list instead of an object is reported."""
+
+        self.graph = []
+        self.assert_error("JSON object")
+
+    def test_wrong_version(self) -> None:
+        """A version we do not know is reported."""
+
+        self.graph["version"] = 2
+        self.assert_error("version")
+
+    def test_missing_list(self) -> None:
+        """A file without connectors is reported."""
+
+        del self.graph["connectors"]
+        self.assert_error("connectors")
+
+    def test_unknown_field(self) -> None:
+        """A typing mistake in a field name is reported."""
+
+        self.graph["nodes"][0]["parnet"] = "server"
+        self.assert_error("parnet")
+
+    def test_missing_field(self) -> None:
+        """A connector without an end is reported."""
+
+        del self.graph["connectors"][0]["to"]
+        self.assert_error("missing \"to\"")
+
+    def test_wrong_value_type(self) -> None:
+        """A number used as an ID is reported instead of crashing."""
+
+        self.graph["nodes"][0]["id"] = ["editor"]
+        self.assert_error("\"id\" must be")
+
+    def test_unknown_arrow(self) -> None:
+        """An arrow style we do not know is reported."""
+
+        self.graph["connectors"][0]["arrow"] = "left"
+        self.assert_error("arrow")
+
+    def test_bad_position(self) -> None:
+        """A coordinate that is not a number is reported."""
+
+        self.graph["layout"]["editor"]["x"] = True
+        self.assert_error("\"x\" must be")
+
+    def test_duplicate_id(self) -> None:
+        """A node and a connector cannot share an ID."""
+
+        self.graph["connectors"][0]["id"] = "editor"
+        self.assert_error("more than once")
+
+    def test_missing_connector_end(self) -> None:
+        """A connector to a node that does not exist is reported."""
+
+        self.graph["connectors"][0]["to"] = "ghost"
+        self.assert_error("ghost")
+
+    def test_missing_parent(self) -> None:
+        """A parent that does not exist is reported."""
+
+        self.graph["nodes"][2]["parent"] = "ghost"
+        self.assert_error("ghost")
+
+    def test_missing_layout_node(self) -> None:
+        """A position for a node that does not exist is reported."""
+
+        self.graph["layout"]["ghost"] = {"x": 0, "y": 0}
+        self.assert_error("ghost")
+
+    def test_parent_loop(self) -> None:
+        """Two nodes that contain each other are both reported."""
+
+        self.graph["nodes"][1]["parent"] = "loader"
+
+        errors = find_graph_errors(self.graph)
+
+        self.assertEqual(len(errors), 2, errors)
+
+
+if __name__ == "__main__":
+    unittest.main()

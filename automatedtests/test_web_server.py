@@ -1,0 +1,80 @@
+"""Tests for what the web server hands out and what it refuses."""
+
+import json
+import threading
+import unittest
+from http.client import HTTPConnection
+from pathlib import Path
+from unittest import mock
+
+from sourcecode.server.web_server import GraphRequestHandler, create_server
+
+PROJECT_FOLDER = Path(__file__).parent.parent
+EXAMPLE_PATH = PROJECT_FOLDER / "data" / "example_graph.json"
+EDITOR_FOLDER = PROJECT_FOLDER / "sourcecode" / "editor"
+
+
+class WebServerTest(unittest.TestCase):
+    """Run a real server on a free port and ask it for things."""
+
+    def setUp(self) -> None:
+        """Start a quiet server in the background."""
+
+        quiet = mock.patch.object(GraphRequestHandler, "log_message")
+        quiet.start()
+        self.addCleanup(quiet.stop)
+
+        # Port 0 lets the computer pick any free port.
+        self.server = create_server(EXAMPLE_PATH, EDITOR_FOLDER, "127.0.0.1", 0)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def request(self, address: str, headers: dict | None = None) -> tuple:
+        """Ask the server for one address and return status, type and body."""
+
+        connection = HTTPConnection(*self.server.server_address)
+        self.addCleanup(connection.close)
+        connection.request("GET", address, headers=headers or {})
+        response = connection.getresponse()
+
+        return response.status, response.getheader("Content-Type"), response.read()
+
+    def test_serves_page(self) -> None:
+        """The start address gives the viewer page."""
+
+        status, _, body = self.request("/")
+
+        self.assertEqual(status, 200)
+        self.assertIn(b"main.js", body)
+
+    def test_serves_script_as_javascript(self) -> None:
+        """Browsers only run modules that are labelled as JavaScript."""
+
+        _, content_type, _ = self.request("/main.js")
+
+        self.assertIn("javascript", content_type)
+
+    def test_serves_graph(self) -> None:
+        """The graph address gives the graph."""
+
+        _, _, body = self.request("/api/graph")
+
+        self.assertEqual(len(json.loads(body)["graph"]["nodes"]), 4)
+
+    def test_hides_other_files(self) -> None:
+        """Files outside the viewer folder cannot be fetched."""
+
+        for address in ("/AGENTS.md", "/../../AGENTS.md", "/%2e%2e/%2e%2e/AGENTS.md"):
+            self.assertEqual(self.request(address)[0], 404, address)
+
+    def test_refuses_other_host_names(self) -> None:
+        """A request under a foreign name is turned away."""
+
+        status, _, _ = self.request("/api/graph", {"Host": "example.com"})
+
+        self.assertEqual(status, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()

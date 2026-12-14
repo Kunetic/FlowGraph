@@ -1,0 +1,208 @@
+"""Check if a flow-graph follows the file format.
+
+People and AIs both edit graph files by hand, so mistakes will happen.
+This module finds those mistakes and describes them in plain English.
+The format itself is written down in research/file_format.md.
+"""
+
+import math
+
+FORMAT_VERSION = 1
+ARROW_VALUES = ("both", "none")
+
+TOP_FIELDS = ("version", "nodes", "connectors", "layout")
+NODE_FIELDS = ("id", "label", "meta", "parent")
+CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow")
+POSITION_FIELDS = ("x", "y", "z")
+
+
+def find_graph_errors(graph: object) -> list[str]:
+    """List everything that is wrong with a graph.
+
+    An empty list means the graph is fine.
+    """
+
+    # The checks further down only work if everything has the right shape.
+    shape_errors = _find_top_errors(graph) or _find_content_errors(graph)
+    if shape_errors:
+        return shape_errors
+
+    # Check how the parts of the graph refer to each other.
+    errors = _find_duplicate_ids(graph)
+    errors += _find_missing_references(graph)
+    errors += _find_parent_loops(graph)
+
+    return errors
+
+
+def _find_top_errors(graph: object) -> list[str]:
+    """Check the outer layer of the file."""
+
+    if not isinstance(graph, dict):
+        return ["The file must contain a JSON object."]
+
+    errors = _find_unknown_fields("The file", graph, TOP_FIELDS)
+
+    # The version tells us which format rules the file follows.
+    version = graph.get("version")
+    if type(version) is not int or version != FORMAT_VERSION:
+        errors.append(f"The file needs \"version\": {FORMAT_VERSION}.")
+
+    # Nodes and connectors must be there, even when they are empty.
+    for field in ("nodes", "connectors"):
+        if not isinstance(graph.get(field), list):
+            errors.append(f"The file needs a \"{field}\" list.")
+
+    if not isinstance(graph.get("layout", {}), dict):
+        errors.append("\"layout\" must be an object.")
+
+    return errors
+
+
+def _find_content_errors(graph: dict) -> list[str]:
+    """Check the fields of every node, connector and position."""
+
+    errors = []
+
+    # Every node needs an ID.
+    for number, node in enumerate(graph["nodes"], start=1):
+        errors += _find_item_errors(f"Node {number}", node, NODE_FIELDS, ("id",))
+
+    # Every connector needs an ID and two ends.
+    for number, connector in enumerate(graph["connectors"], start=1):
+        name = f"Connector {number}"
+        errors += _find_item_errors(name, connector, CONNECTOR_FIELDS, ("id", "from", "to"))
+
+    # Every position needs at least a flat location.
+    for node_id, position in graph.get("layout", {}).items():
+        name = f"The position of '{node_id}'"
+        errors += _find_item_errors(name, position, POSITION_FIELDS, ("x", "y"))
+
+    return errors
+
+
+def _find_item_errors(name: str, item: object, allowed: tuple, required: tuple) -> list[str]:
+    """Check the fields of one node, connector or position."""
+
+    if not isinstance(item, dict):
+        return [f"{name} must be an object."]
+
+    errors = _find_unknown_fields(name, item, allowed)
+    errors += [f"{name} is missing \"{field}\"." for field in required if field not in item]
+
+    # Check that each known field holds the right kind of value.
+    for field in allowed:
+        is_valid, expected = FIELD_RULES[field]
+        if field in item and not is_valid(item[field]):
+            errors.append(f"{name}: \"{field}\" must be {expected}.")
+
+    return errors
+
+
+def _find_unknown_fields(name: str, item: dict, allowed: tuple) -> list[str]:
+    """Report field names we do not know, which are often typing mistakes."""
+
+    return [f"{name} has an unknown field \"{field}\"." for field in item if field not in allowed]
+
+
+def _find_duplicate_ids(graph: dict) -> list[str]:
+    """Report IDs that are used more than once by nodes or connectors."""
+
+    errors = []
+    seen_ids = set()
+
+    # Nodes and connectors share one set of IDs.
+    for item in graph["nodes"] + graph["connectors"]:
+        if item["id"] in seen_ids:
+            errors.append(f"The ID '{item['id']}' is used more than once.")
+        seen_ids.add(item["id"])
+
+    return errors
+
+
+def _find_missing_references(graph: dict) -> list[str]:
+    """Report parents, connector ends and positions that point to no node."""
+
+    # Collect every place where the graph points to a node.
+    references = [(f"The parent of '{node['id']}'", node["parent"])
+                  for node in graph["nodes"] if "parent" in node]
+    references += [(f"\"{end}\" of '{connector['id']}'", connector[end])
+                   for connector in graph["connectors"] for end in ("from", "to")]
+    references += [("The layout", node_id) for node_id in graph.get("layout", {})]
+
+    node_ids = {node["id"] for node in graph["nodes"]}
+
+    return [f"{source} points to '{target}', which is not a node."
+            for source, target in references if target not in node_ids]
+
+
+def _find_parent_loops(graph: dict) -> list[str]:
+    """Report nodes that end up inside themselves."""
+
+    parents = {node["id"]: node["parent"] for node in graph["nodes"] if "parent" in node}
+
+    return [f"Node '{node_id}' ends up inside itself."
+            for node_id in parents if _is_inside_itself(node_id, parents)]
+
+
+def _is_inside_itself(node_id: str, parents: dict) -> bool:
+    """Follow the parents of a node to see if they lead back to it."""
+
+    visited = set()
+    current = parents.get(node_id)
+
+    # Walk outward until we run out of parents or see one for the second time.
+    while current is not None and current not in visited:
+        visited.add(current)
+        current = parents.get(current)
+
+    return node_id in visited
+
+
+def _is_text(value: object) -> bool:
+    """Check for a piece of text."""
+
+    return isinstance(value, str)
+
+
+def _is_name(value: object) -> bool:
+    """Check for text that can be used as an ID."""
+
+    return isinstance(value, str) and value != ""
+
+
+def _is_object(value: object) -> bool:
+    """Check for a JSON object."""
+
+    return isinstance(value, dict)
+
+
+def _is_arrow(value: object) -> bool:
+    """Check for a known arrow style."""
+
+    return value in ARROW_VALUES
+
+
+def _is_number(value: object) -> bool:
+    """Check for a normal number that can be used as a coordinate."""
+
+    # Python sees True and False as numbers, so rule those out.
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+
+    return isinstance(value, int) or math.isfinite(value)
+
+
+# Each field name, how to check its value, and what to tell the user.
+FIELD_RULES = {
+    "id": (_is_name, "non-empty text"),
+    "from": (_is_name, "non-empty text"),
+    "to": (_is_name, "non-empty text"),
+    "parent": (_is_name, "non-empty text"),
+    "label": (_is_text, "text"),
+    "meta": (_is_object, "an object"),
+    "arrow": (_is_arrow, "\"both\" or \"none\""),
+    "x": (_is_number, "a number"),
+    "y": (_is_number, "a number"),
+    "z": (_is_number, "a number"),
+}
