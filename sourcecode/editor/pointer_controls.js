@@ -23,7 +23,8 @@ const IS_MAC = navigator.platform.startsWith("Mac");
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
  *     onCancel() drops it, onClickLabel(id) renames a node,
- *     onDoubleClick(id, isOnLabel) renames or opens, onSelectIcon(id, index) selects a decoration,
+ *     onDoubleClick(id, isOnLabel) renames or opens, onJump(stubId) goes to an outside node,
+ *     onSelectIcon(id, index) selects a decoration,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
  *     onContextMenu(id, x, y) shows the right click menu,
  *     and onZoom(clientX, clientY, factor) zooms.
@@ -34,6 +35,11 @@ export function watchPointer(svg, actions) {
   svg.addEventListener("dblclick", (event) => {
     // Icons act on a single click.
     if (isAddingToSelection(event) || event.target.closest("[data-icon]") !== null) {
+      return;
+    }
+    const stubId = event.target.closest("[data-stub]")?.getAttribute("data-stub");
+    if (stubId !== undefined) {
+      actions.onJump(stubId);
       return;
     }
     const isOnLabel = event.target.closest("[data-label]") !== null;

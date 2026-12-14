@@ -187,6 +187,19 @@ export class CanvasActions {
     this.#editLabel(findItem(this.#store.graph, nodeId));
   }
 
+  /** Go to the level of the node that an outside box stands for, and select it. */
+  jumpTo(stubId) {
+    const { nodeId } = this.#canvas.boxes.get(stubId);
+    const parentId = findItem(this.#store.graph, nodeId).parent ?? null;
+
+    // The level is drawn when the address has changed, so the rest waits for that.
+    window.addEventListener("hashchange", () => {
+      this.select(nodeId);
+      this.#canvas.reveal(nodeId);
+    }, { once: true });
+    window.location.hash = parentId === null ? "" : buildOpenAddress(parentId);
+  }
+
   /** Put the text field over the label of a node or connector. */
   #editLabel(item, selectAll = false) {
     const center = this.#canvas.findLabelCenter(item.id);

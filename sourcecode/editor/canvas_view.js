@@ -66,6 +66,19 @@ export class CanvasView {
     this.draw(this.#view.connectors, this.#boxes);
   }
 
+  /** Bring a node on screen, if it is not there already. */
+  reveal(nodeId) {
+    const node = this.#svg.querySelector(`[data-box="${CSS.escape(nodeId)}"]`);
+    const area = node.getBoundingClientRect();
+    const screen = this.#svg.getBoundingClientRect();
+    const isInside = area.left >= screen.left && area.right <= screen.right
+      && area.top >= screen.top && area.bottom <= screen.bottom;
+
+    if (!isInside) {
+      this.fit();
+    }
+  }
+
   /** Draw given lines and boxes, such as a preview while dragging. */
   draw(connectors, boxes) {
     drawGraph(this.#svg, connectors, boxes, {

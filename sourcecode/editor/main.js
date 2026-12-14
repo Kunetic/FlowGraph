@@ -101,6 +101,7 @@ function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor, de
     onClickLabel: (id) => actions.editLabel(id),
     onDoubleClick: (id, isOnLabel) => actions.handleDoubleClick(id, isOnLabel),
     onOpen: (id) => actions.open(id),
+    onJump: (stubId) => actions.jumpTo(stubId),
     onSelectIcon: (id, index) => actions.selectIcon(id, index),
     onContextMenu: (...where) => menus.showMenu(...where),
     onPan: (dx, dy) => viewport.pan(dx, dy),
