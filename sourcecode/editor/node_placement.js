@@ -6,6 +6,8 @@
 
 const BOX_WIDTH = 120;
 const BOX_HEIGHT = 48;
+const MINIMUM_WIDTH = 48;
+const MINIMUM_HEIGHT = 32;
 const LETTER_WIDTH = 8;
 const PADDING = 16;
 const GAP = 60;
@@ -63,7 +65,7 @@ function placeViewNodes(nodes, layout) {
   const isSaved = (node) => Object.hasOwn(layout, node.id);
 
   const saved = nodes.filter(isSaved)
-    .map((node) => sizeBox(node, layout[node.id].x, layout[node.id].y));
+    .map((node) => sizeBox(node, layout[node.id].x, layout[node.id].y, layout[node.id]));
 
   // Start the row below the lowest saved box.
   const rowTop = saved.length > 0
@@ -99,11 +101,15 @@ function placeStubs(stubs, nodeBoxes) {
   });
 }
 
-/** Make a box wide enough for its label. */
-function sizeBox(item, x, y) {
+/** Make a box of the saved size, or a standard one that is wide enough for its label. */
+function sizeBox(item, x, y, saved = {}) {
   // A container also needs room for its open button.
   const letters = item.label.length + (item.isContainer ? 2 : 0);
-  const width = Math.max(BOX_WIDTH, letters * LETTER_WIDTH + 2 * PADDING);
+  const labelWidth = letters * LETTER_WIDTH + 2 * PADDING;
+  const minWidth = Math.max(MINIMUM_WIDTH, labelWidth);
 
-  return { ...item, x, y, width, height: BOX_HEIGHT };
+  const width = Math.max(minWidth, saved.width ?? BOX_WIDTH);
+  const height = Math.max(MINIMUM_HEIGHT, saved.height ?? BOX_HEIGHT);
+
+  return { ...item, x, y, width, height, minWidth, minHeight: MINIMUM_HEIGHT };
 }

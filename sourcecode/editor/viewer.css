@@ -119,6 +119,31 @@ body {
   fill: transparent;
 }
 
+/* The cursor shows which way an edge or corner can be dragged. */
+.resize {
+  fill: transparent;
+}
+
+[data-resize="n"],
+[data-resize="s"] {
+  cursor: ns-resize;
+}
+
+[data-resize="e"],
+[data-resize="w"] {
+  cursor: ew-resize;
+}
+
+[data-resize="nw"],
+[data-resize="se"] {
+  cursor: nwse-resize;
+}
+
+[data-resize="ne"],
+[data-resize="sw"] {
+  cursor: nesw-resize;
+}
+
 /* Line ends can be grabbed. They show when you point at or select the line. */
 .handle {
   fill: transparent;

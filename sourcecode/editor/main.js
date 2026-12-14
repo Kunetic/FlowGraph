@@ -3,6 +3,7 @@
 
 import { CanvasActions } from "./canvas_actions.js";
 import { CanvasView } from "./canvas_view.js";
+import { DragActions } from "./drag_actions.js";
 import { FileActions } from "./file_actions.js";
 import { FileMenu } from "./file_menu.js";
 import { fetchGraph, saveGraph } from "./graph_client.js";
@@ -61,20 +62,24 @@ function createParts(report) {
     rename: () => files.rename(),
   });
 
-  return { viewport, canvas, store, labelEditor, actions, topBar, files };
+  const drags = new DragActions(store, canvas, viewport);
+
+  return { viewport, canvas, store, labelEditor, actions, drags, topBar, files };
 }
 
 /** Hook up selecting, dragging, panning and zooming. */
-function connectMouse({ viewport, canvas, actions, labelEditor }) {
+function connectMouse({ viewport, canvas, actions, drags, labelEditor }) {
   watchPointer(element("canvas"), {
     getBoxes: () => canvas.boxes,
     getScale: () => viewport.scale,
     onSelect: (id) => actions.select(id),
-    onDrag: (id, position) => actions.previewMove(id, position),
-    onDrop: (id, position) => actions.keepMove(id, position),
-    onEndDrag: (id, end, x, y) => actions.previewEnd(id, end, x, y),
-    onEndDrop: (id, end, x, y) => actions.keepEnd(id, end, x, y),
-    onCancel: () => actions.cancelDrag(),
+    onDrag: (id, position) => drags.previewMove(id, position),
+    onDrop: (id, position) => drags.keepMove(id, position),
+    onEndDrag: (id, end, x, y) => drags.previewEnd(id, end, x, y),
+    onEndDrop: (id, end, x, y) => drags.keepEnd(id, end, x, y),
+    onResize: (id, edges, dx, dy) => drags.previewResize(id, edges, dx, dy),
+    onResizeDrop: (id, edges, dx, dy) => drags.keepResize(id, edges, dx, dy),
+    onCancel: () => drags.cancel(),
     onDoubleClick: (id, isOnLabel) => actions.handleDoubleClick(id, isOnLabel),
     onOpen: (id) => actions.open(id),
     onPan: (dx, dy) => viewport.pan(dx, dy),

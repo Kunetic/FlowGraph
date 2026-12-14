@@ -15,6 +15,7 @@ NODE_FIELDS = ("id", "label", "meta", "parent")
 CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent")
 CONNECTOR_ENDS = ("from", "to")
 POSITION_FIELDS = ("x", "y", "z")
+NODE_LAYOUT_FIELDS = ("x", "y", "z", "width", "height")
 
 
 def find_graph_errors(graph: object) -> list[str]:
@@ -82,7 +83,7 @@ def _find_content_errors(graph: dict) -> list[str]:
         if item_id in connector_ids and item_id not in node_ids:
             errors += _find_free_end_errors(name, position)
         else:
-            errors += _find_item_errors(name, position, POSITION_FIELDS, ("x", "y"))
+            errors += _find_item_errors(name, position, NODE_LAYOUT_FIELDS, ("x", "y"))
 
     return errors
 
@@ -241,6 +242,12 @@ def _is_number(value: object) -> bool:
     return isinstance(value, int) or math.isfinite(value)
 
 
+def _is_size(value: object) -> bool:
+    """Check for a number that can be used as a width or height."""
+
+    return _is_number(value) and value > 0
+
+
 # Each field name, how to check its value, and what to tell the user.
 FIELD_RULES = {
     "id": (_is_name, "non-empty text"),
@@ -253,4 +260,6 @@ FIELD_RULES = {
     "x": (_is_number, "a number"),
     "y": (_is_number, "a number"),
     "z": (_is_number, "a number"),
+    "width": (_is_size, "a number above 0"),
+    "height": (_is_size, "a number above 0"),
 }

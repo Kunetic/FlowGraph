@@ -72,6 +72,11 @@ export class CanvasView {
     markSelected(this.#svg, id);
   }
 
+  /** Where the nodes of this level are now, by node ID. */
+  findNodePositions() {
+    return new Map(this.#view.nodes.map((node) => [node.id, this.#boxes.get(node.id)]));
+  }
+
   /** Highlight where a dragged line end would attach. */
   markDropTarget(boxId) {
     markDropTarget(this.#svg, boxId);

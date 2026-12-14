@@ -1,4 +1,5 @@
-// Turns mouse actions on the drawing into selecting, dragging, panning, zooming and opening.
+// Turns mouse actions on the drawing into selecting, dragging, resizing, panning,
+// zooming and opening.
 
 const DRAG_THRESHOLD = 4;
 const ZOOM_SPEED = 0.0015;
@@ -13,6 +14,7 @@ const PIXELS_PER_LINE = 33;
  *     onSelect(id) takes null for empty space,
  *     onDrag(id, position) shows a move, onDrop(id, position) keeps it,
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
+ *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
  *     onCancel() drops it, onDoubleClick(id, isOnLabel) renames or opens,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
  *     and onZoom(clientX, clientY, factor) zooms.
@@ -60,6 +62,12 @@ function handlePress(event, actions) {
     return;
   }
 
+  const edges = event.target.closest("[data-resize]")?.getAttribute("data-resize");
+  if (edges !== undefined) {
+    followResize(event, id, edges, actions);
+    return;
+  }
+
   // Nodes are dragged. Empty space, lines and stubs move the view.
   const box = actions.getBoxes().get(id);
   if (box === undefined) {
@@ -79,6 +87,20 @@ function followNodeDrag(start, box, actions) {
   followDrag(start, {
     move: (event) => actions.onDrag(box.id, positionFor(event)),
     drop: (event) => actions.onDrop(box.id, positionFor(event)),
+    cancel: () => actions.onCancel(),
+  });
+}
+
+/** Change a node's size along with the mouse. */
+function followResize(start, id, edges, actions) {
+  const distance = (event) => [
+    (event.clientX - start.clientX) / actions.getScale(),
+    (event.clientY - start.clientY) / actions.getScale(),
+  ];
+
+  followDrag(start, {
+    move: (event) => actions.onResize(id, edges, ...distance(event)),
+    drop: (event) => actions.onResizeDrop(id, edges, ...distance(event)),
     cancel: () => actions.onCancel(),
   });
 }

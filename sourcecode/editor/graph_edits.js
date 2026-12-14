@@ -21,6 +21,22 @@ export function moveNode(graph, nodeId, position, viewPositions) {
 }
 
 /**
+ * Give a node a new size. Dragging the left or top edge also moves it.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string} nodeId The node that was resized.
+ * @param {{x: number, y: number, width: number, height: number}} rectangle Its new place.
+ * @param {Map<string, {x: number, y: number}>} viewPositions Where the view's nodes were.
+ * @returns {object} The changed graph.
+ */
+export function resizeNode(graph, nodeId, rectangle, viewPositions) {
+  const layout = pinPositions(graph.layout, viewPositions);
+  layout[nodeId] = { ...layout[nodeId], ...rectangle };
+
+  return { ...graph, layout };
+}
+
+/**
  * Add an empty node.
  *
  * @param {object} graph The graph before the change.

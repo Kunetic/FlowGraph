@@ -108,6 +108,15 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["layout"]["editor"]["x"] = True
         self.assert_error("\"x\" must be")
 
+    def test_node_size(self) -> None:
+        """A node can have a size, but not an impossible one."""
+
+        self.graph["layout"]["editor"].update(width=200, height=80)
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+        self.graph["layout"]["editor"]["width"] = 0
+        self.assert_error("width")
+
     def test_duplicate_id(self) -> None:
         """A node and a connector cannot share an ID."""
 

@@ -1,8 +1,8 @@
-// What happens when you add, select, drag, double-click, rename or delete on the canvas.
+// What happens when you add, select, double-click, rename or delete on the canvas.
 
 import { buildOpenAddress } from "./breadcrumb.js";
 import {
-  addConnector, addNode, deleteItem, findContents, findItem, moveNode, setEnd, setLabel,
+  addConnector, addNode, deleteItem, findContents, findItem, setLabel,
 } from "./graph_edits.js";
 
 const NEW_NODE_LABEL = "Label";
@@ -42,63 +42,6 @@ export class CanvasActions {
     this.#store.apply(setLabel(this.#store.graph, id, label));
   }
 
-  /** Show a node where it is being dragged, without changing the graph yet. */
-  previewMove(nodeId, position) {
-    if (findItem(this.#store.graph, nodeId) === undefined) {
-      return;
-    }
-
-    const boxes = this.#canvas.boxes;
-    const moved = new Map(boxes).set(nodeId, { ...boxes.get(nodeId), ...position });
-    this.#canvas.draw(this.#canvas.view.connectors, moved);
-  }
-
-  /** Put a dragged node where it was dropped. */
-  keepMove(nodeId, position) {
-    if (findItem(this.#store.graph, nodeId) === undefined) {
-      return;
-    }
-
-    const graph = moveNode(this.#store.graph, nodeId, position, this.#findViewPositions());
-    this.#store.apply(graph);
-  }
-
-  /** Show a line end where it is being dragged. */
-  previewEnd(connectorId, end, clientX, clientY) {
-    const point = this.#viewport.toDrawing(clientX, clientY);
-    const target = this.#canvas.findBoxAt(point);
-    const { view, boxes } = this.#canvas;
-
-    // Without a node underneath, the end follows the mouse.
-    const dragId = "dragged end";
-    const moved = new Map(boxes)
-      .set(dragId, { ...point, width: 0, height: 0, isFree: true });
-    const connectors = view.connectors.map((line) => (line.id === connectorId
-      ? { ...line, [end]: target?.id ?? dragId }
-      : line));
-
-    this.#canvas.draw(connectors, moved);
-    this.#canvas.markDropTarget(target?.id ?? null);
-  }
-
-  /** Attach a dropped line end to the node under it, or leave it free. */
-  keepEnd(connectorId, end, clientX, clientY) {
-    const point = this.#viewport.toDrawing(clientX, clientY);
-    const box = this.#canvas.findBoxAt(point);
-    const shown = this.#findShownEnds(connectorId);
-    const otherEnd = end === "from" ? "to" : "from";
-
-    // A line between two stubs would not be on this level any more.
-    if (!(box?.side && shown[otherEnd]?.side)) {
-      const target = box === undefined
-        ? { point: { x: Math.round(point.x), y: Math.round(point.y) } }
-        : { nodeId: box.side ? box.nodeId : box.id };
-      const { viewId } = this.#canvas;
-      this.#store.apply(setEnd(this.#store.graph, connectorId, end, target, viewId, shown));
-    }
-    this.#canvas.render(this.#store.graph);
-  }
-
   /** Add a node or line that was dropped from the palette. */
   addFromPalette(kind, clientX, clientY) {
     const point = this.#viewport.toDrawing(clientX, clientY);
@@ -127,11 +70,6 @@ export class CanvasActions {
       this.select(null);
       this.#store.apply(deleteItem(this.#store.graph, id));
     }
-  }
-
-  /** Forget a drag that was interrupted. */
-  cancelDrag() {
-    this.#canvas.render(this.#store.graph);
   }
 
   /** A label is renamed. So is a line without one. Elsewhere, a container opens. */
@@ -169,7 +107,7 @@ export class CanvasActions {
       y: Math.round(point.y - NEW_NODE_OFFSET.y),
     };
     const where = {
-      parentId: this.#canvas.viewId, position, viewPositions: this.#findViewPositions(),
+      parentId: this.#canvas.viewId, position, viewPositions: this.#canvas.findNodePositions(),
     };
 
     const added = addNode(this.#store.graph, where);
@@ -193,19 +131,5 @@ export class CanvasActions {
       };
 
     return addConnector(this.#store.graph, { parentId: this.#canvas.viewId, ...ends });
-  }
-
-  /** The boxes a line's two ends are attached to on screen. */
-  #findShownEnds(connectorId) {
-    const line = this.#canvas.view.connectors.find((item) => item.id === connectorId);
-
-    return { from: this.#canvas.boxes.get(line.from), to: this.#canvas.boxes.get(line.to) };
-  }
-
-  /** Where the nodes of the current level are now. */
-  #findViewPositions() {
-    const { view, boxes } = this.#canvas;
-
-    return new Map(view.nodes.map((node) => [node.id, boxes.get(node.id)]));
   }
 }

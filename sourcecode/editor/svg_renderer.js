@@ -7,6 +7,7 @@ const LABEL_LIFT = 9;
 const BUTTON_WIDTH = 18;
 const BUTTON_HEIGHT = 16;
 const HANDLE_RADIUS = 6;
+const RESIZE_ZONE = 8;
 
 /**
  * Fill an SVG element with one view of the graph.
@@ -79,12 +80,35 @@ function createNode(box) {
   }
 
   group.setAttribute("data-id", box.id);
-  group.append(createLabel(box.label, centerX, centerY));
+  group.append(createLabel(box.label, centerX, centerY), ...createResizeZones(box));
   if (box.isContainer) {
     group.append(createOpenButton(box));
   }
 
   return group;
+}
+
+/** Make invisible strips along the edges and squares on the corners for resizing. */
+function createResizeZones({ x, y, width, height }) {
+  const half = RESIZE_ZONE / 2;
+  const left = x - half;
+  const right = x + width - half;
+  const top = y - half;
+  const bottom = y + height - half;
+
+  // Corners come last, so they win where they overlap the edges.
+  const zones = [
+    ["n", x, top, width, RESIZE_ZONE], ["s", x, bottom, width, RESIZE_ZONE],
+    ["w", left, y, RESIZE_ZONE, height], ["e", right, y, RESIZE_ZONE, height],
+    ["nw", left, top], ["ne", right, top], ["sw", left, bottom], ["se", right, bottom],
+  ];
+
+  return zones.map(([edges, zoneX, zoneY, zoneWidth = RESIZE_ZONE, zoneHeight = RESIZE_ZONE]) => (
+    createElement("rect", {
+      class: "resize", "data-resize": edges,
+      x: zoneX, y: zoneY, width: zoneWidth, height: zoneHeight,
+    })
+  ));
 }
 
 /** Make a label that can be edited. An empty one still has a spot to double-click. */

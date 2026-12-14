@@ -45,6 +45,7 @@ Each node entry is `"node_id": { "x": 0, "y": 0 }`.
 A connector entry holds its free ends: `"connector_id": { "to": { "x": 0, "y": 0 } }`.
 A free end without a position is placed next to the other end.
 `z` is optional and meant for 3D.
+`width` and `height` are optional and hold the size of a resized node.
 
 - `x` and `y` mark the top left corner of a node's box. `x` goes right and `y` goes down.
 - A position is measured from the parent node. Moving a parent moves its contents.
