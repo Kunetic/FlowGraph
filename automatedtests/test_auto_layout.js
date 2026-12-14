@@ -66,6 +66,27 @@ test("a chain is a straight line with even steps", () => {
   assert.ok(Math.abs(Math.hypot(d.x - c.x, d.y - c.y) - step) < 30);
 });
 
+/** How far a run of nodes bends at its worst, in degrees. */
+function findWorstBend(centers, ids) {
+  const points = ids.map((id) => centers.get(id));
+  const bends = points.slice(2).map((end, index) => {
+    const [start, middle] = [points[index], points[index + 1]];
+    const [ax, ay] = [middle.x - start.x, middle.y - start.y];
+    const [bx, by] = [end.x - middle.x, end.y - middle.y];
+    return (Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by) * 180) / Math.PI;
+  });
+
+  return Math.max(...bends);
+}
+
+test("the run through a branching graph is straight", () => {
+  const lines = makeLines("ab", "bc", "cd", "de", "bx", "cy");
+  const centers = findCenters(makeBoxes("a", "b", "c", "d", "e", "x", "y"), lines);
+
+  assert.ok(findWorstBend(centers, ["a", "b", "c", "d", "e"]) < 1);
+  assertClear(centers, lines);
+});
+
 test("branches and diamonds stay clear and point forward", () => {
   const lines = makeLines("ab", "ac", "bd", "cd", "de", "af");
   const centers = findCenters(makeBoxes("a", "b", "c", "d", "e", "f"), lines);

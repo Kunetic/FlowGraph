@@ -1,17 +1,19 @@
 // Improves an arrangement by moving one node at a time, as you would by hand.
-// A node tries spots around the nodes it is connected to, small nudges and swaps.
+// A node tries spots around the nodes it is connected to, spots that carry on a straight
+// line, small nudges and swaps. It may take everything that follows it along.
 // A move is kept when it makes the arrangement neater. See layout_cost.js.
 
 import {
-  HEIGHT_WEIGHT, scoreCrossing, scoreLine, scoreThroughNode, scoreTurn, USUAL_LENGTH,
+  HEIGHT_WEIGHT, scoreCrossing, scoreLine, scoreThroughNode, USUAL_LENGTH,
 } from "./layout_cost.js";
+import { scoreFlow } from "./layout_flow.js";
 
 // Room that must stay free between two nodes.
-const GAP = { x: 60, y: 40 };
-// Directions around a neighbour, in degrees. Level and upright give straight lines.
+const GAP = { x: 90, y: 60 };
+// Directions around a neighbour, in degrees. These are the tidy angles.
 const ANGLES = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
 const REACHES = [0.8, 1, 1.3];
-const NUDGES = [-60, -20, 20, 60];
+const NUDGES = [-120, -40, -10, 10, 40, 120];
 const MOST_ROUNDS = 40;
 
 /**
@@ -40,11 +42,7 @@ export function scorePlaces(nodes, lines) {
 function tryMoves(node, nodes, lines) {
   let best = null;
   let bestGain = 1e-6;
-  const moves = [
-    ...findSpots(node, lines).map((spot) => [[node, spot]]),
-    ...nodes.filter((other) => other !== node)
-      .map((other) => [[node, { x: other.x, y: other.y }], [other, { x: node.x, y: node.y }]]),
-  ];
+  const moves = findMoves(node, nodes, lines);
 
   for (const move of moves) {
     const gain = findGain(move, nodes, lines);
@@ -55,6 +53,89 @@ function tryMoves(node, nodes, lines) {
   best?.forEach(([moved, spot]) => Object.assign(moved, spot));
 
   return best !== null;
+}
+
+/** Every move worth trying. Each is a list of [node, new place]. */
+function findMoves(node, nodes, lines) {
+  const straight = findStraightSpots(node, lines);
+  const followers = findFollowers(node, lines);
+  // The node and what follows it shift together, which keeps their arrangement.
+  const together = followers.length === 0 ? [] : straight.map((spot) => [
+    [node, spot],
+    ...followers.map((other) => [other, {
+      x: other.x + spot.x - node.x, y: other.y + spot.y - node.y,
+    }]),
+  ]);
+  const swaps = nodes.filter((other) => other !== node)
+    .map((other) => [[node, { x: other.x, y: other.y }], [other, { x: node.x, y: node.y }]]);
+
+  return [
+    ...[...findSpots(node, lines), ...straight].map((spot) => [[node, spot]]),
+    ...together,
+    ...swaps,
+  ];
+}
+
+/** The nodes that can be reached from a node along the lines, without what leads to it. */
+function findFollowers(node, lines) {
+  const before = findReached(node, lines, "to", "from");
+
+  return [...findReached(node, lines, "from", "to")].filter((other) => !before.has(other));
+}
+
+/** Walk the lines from one of their ends to the other, as far as they go. */
+function findReached(node, lines, start, end) {
+  const reached = new Set();
+  const waiting = [node];
+
+  while (waiting.length > 0) {
+    const current = waiting.pop();
+    for (const line of lines) {
+      if (line[start] === current && line[end] !== node && !reached.has(line[end])) {
+        reached.add(line[end]);
+        waiting.push(line[end]);
+      }
+    }
+  }
+
+  return reached;
+}
+
+/** Places that put a node on a straight line with two others. */
+function findStraightSpots(node, lines) {
+  const before = lines.filter((line) => line.to === node).map((line) => line.from);
+  const after = lines.filter((line) => line.from === node).map((line) => line.to);
+  // Between what leads in and what leads out.
+  const between = before.flatMap((from) => after.flatMap((to) => [
+    { x: Math.round((from.x + to.x) / 2), y: Math.round((from.y + to.y) / 2) },
+    findNearest(node, from, to),
+  ]));
+  // Beyond the end of a line that leads in, or ahead of one that leads out.
+  const beyond = before.flatMap((from) => lines.filter((line) => line.to === from)
+    .flatMap((line) => extend(line.from, from)));
+  const ahead = after.flatMap((to) => lines.filter((line) => line.from === to)
+    .flatMap((line) => extend(line.to, to)));
+
+  return [...between, ...beyond, ...ahead];
+}
+
+/** The closest spot to a node on the line through two others. */
+function findNearest(node, from, to) {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const share = ((node.x - from.x) * dx + (node.y - from.y) * dy) / (dx * dx + dy * dy || 1);
+
+  return { x: Math.round(from.x + dx * share), y: Math.round(from.y + dy * share) };
+}
+
+/** Spots that carry on from one node through another, in the same direction. */
+function extend(from, through) {
+  const [dx, dy] = [through.x - from.x, through.y - from.y];
+  const length = Math.hypot(dx, dy * HEIGHT_WEIGHT) || 1;
+
+  return REACHES.map((reach) => ({
+    x: Math.round(through.x + (dx * USUAL_LENGTH * reach) / length),
+    y: Math.round(through.y + (dy * USUAL_LENGTH * reach) / length),
+  }));
 }
 
 /** Places worth trying: around each neighbour, and a little to every side. */
@@ -124,24 +205,5 @@ function scoreAround(moved, nodes, lines) {
     });
   });
 
-  return score + scoreFlow(moved, nodes, lines);
-}
-
-/**
- * The cost of turns in the flow. At each node only the straightest way through counts,
- * so one line of thought runs straight and branches are free to leave it.
- */
-function scoreFlow(moved, nodes, lines) {
-  let score = 0;
-
-  for (const node of nodes) {
-    const before = lines.filter((line) => line.to === node).map((line) => line.from);
-    const after = lines.filter((line) => line.from === node).map((line) => line.to);
-    const isAffected = [node, ...before, ...after].some((item) => moved.has(item));
-    if (isAffected && before.length > 0 && after.length > 0) {
-      score += Math.min(...before.flatMap((from) => after.map((to) => scoreTurn(from, node, to))));
-    }
-  }
-
-  return score;
+  return score + scoreFlow(moved, lines);
 }

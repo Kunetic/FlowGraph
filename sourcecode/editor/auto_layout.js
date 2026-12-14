@@ -5,7 +5,7 @@
 import { placeInColumns } from "./layout_columns.js";
 import { improvePlaces, scorePlaces } from "./layout_search.js";
 
-const GROUP_GAP = 80;
+const GROUP_GAP = 140;
 // The shape to aim for when packing groups, as width over height.
 const SHAPE = 1.8;
 

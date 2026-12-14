@@ -1,8 +1,8 @@
 // Places nodes in columns along their lines, so that every line points to the right.
 // This is the starting point that the automatic layout then improves.
 
-const COLUMN_GAP = 100;
-const ROW_GAP = 50;
+const COLUMN_GAP = 240;
+const ROW_GAP = 100;
 // How many times the order within the columns is improved.
 const SWEEPS = 4;
 

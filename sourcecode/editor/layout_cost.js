@@ -1,13 +1,20 @@
 // Scores how neat an arrangement of nodes is. Lower is better.
 // A node here is {x, y, width, height} with x and y at its center.
-// The numbers follow what a person does by hand: short lines of about the same length,
-// flow to the right or down, straight lines, and nothing on top of or across anything.
+// The numbers follow what a person does by hand: lines of about the same length, flow to
+// the right or down, runs of nodes in a straight line, tidy angles, and nothing on top of
+// or across anything.
 
 /** The usual distance between connected nodes. Height counts for more than width. */
-export const USUAL_LENGTH = 250;
+export const USUAL_LENGTH = 500;
 export const HEIGHT_WEIGHT = 1.6;
 
-const WEIGHTS = { length: 4, backward: 3, slant: 0.4, turn: 1, throughNode: 8, crossing: 3 };
+const WEIGHTS = { length: 4, backward: 3, angle: 0.4, turn: 2.5, throughNode: 8, crossing: 3 };
+// The angles that look tidy, in degrees from level, with how much less each is liked.
+const NICE_ANGLES = [[0, 0], [90, 0], [45, 0.2], [30, 0.4], [60, 0.4]];
+// How many degrees off a nice angle counts as much as one whole step down in liking.
+const ANGLE_STEP = 15;
+// A bend of this many degrees or more is a plain turn.
+const FULL_TURN = 45;
 // How far to the right or down a line must lean to count as going that way.
 const FORWARD = 0.7;
 // The room a line needs to pass a node.
@@ -27,21 +34,32 @@ export function scoreLine(from, to, isOneWay) {
   const distance = Math.hypot(dx, dy) || 1;
   const length = Math.hypot(dx, dy * HEIGHT_WEIGHT);
   const stretch = (length - USUAL_LENGTH) / USUAL_LENGTH;
-  // Zero for a level or upright line, and most for a diagonal one.
-  const slant = Math.min(Math.abs(dx), Math.abs(dy)) / distance;
   const lean = Math.max(dx, dy) / distance;
   const backward = isOneWay ? Math.max(0, FORWARD - lean) : 0;
 
-  return WEIGHTS.length * stretch * stretch + WEIGHTS.slant * slant + WEIGHTS.backward * backward;
+  return WEIGHTS.length * stretch * stretch + WEIGHTS.angle * findAngleCost(dx, dy)
+    + WEIGHTS.backward * backward;
 }
 
-/** The cost of the flow turning where it passes through a node. Straight on costs nothing. */
+/** How far a line is from a tidy angle. Zero for a level or upright line. */
+function findAngleCost(dx, dy) {
+  const angle = (Math.atan2(Math.abs(dy), Math.abs(dx)) * 180) / Math.PI;
+
+  return Math.min(...NICE_ANGLES.map(([nice, dislike]) => (
+    dislike + Math.abs(angle - nice) / ANGLE_STEP
+  )));
+}
+
+/**
+ * The cost of the flow turning where it passes through a node. Straight on costs nothing.
+ * The cost rises from the first degree, so a nearly straight run is made exactly straight.
+ */
 export function scoreTurn(from, middle, to) {
   const [inX, inY] = [middle.x - from.x, middle.y - from.y];
   const [outX, outY] = [to.x - middle.x, to.y - middle.y];
-  const lengths = Math.hypot(inX, inY) * Math.hypot(outX, outY) || 1;
+  const bend = Math.atan2(Math.abs(inX * outY - inY * outX), inX * outX + inY * outY);
 
-  return WEIGHTS.turn * (1 - (inX * outX + inY * outY) / lengths);
+  return WEIGHTS.turn * Math.min(1, (bend * 180) / Math.PI / FULL_TURN);
 }
 
 /** The cost of a line running through a node it does not belong to. */
