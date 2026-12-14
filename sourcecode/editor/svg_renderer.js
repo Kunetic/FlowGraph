@@ -41,8 +41,9 @@ export function drawGraph(svg, connectors, boxes, { selectedIds, selectedIcon })
  * @param {?{nodeId: string, index: number|"graph"}} selectedIcon A decoration to highlight.
  */
 export function markSelected(svg, selectedIds, selectedIcon) {
-  for (const element of svg.querySelectorAll("[data-id]")) {
-    element.classList.toggle("selected", selectedIds.has(element.getAttribute("data-id")));
+  for (const element of svg.querySelectorAll("[data-id], [data-stub]")) {
+    const id = element.getAttribute("data-id") ?? element.getAttribute("data-stub");
+    element.classList.toggle("selected", selectedIds.has(id));
   }
   for (const icon of svg.querySelectorAll(".icon[data-index]")) {
     const isSelected = icon.closest("[data-id]").getAttribute("data-id") === selectedIcon?.nodeId
@@ -86,7 +87,7 @@ function createNode(box) {
   const centerY = box.y + box.height / 2;
   group.append(rect);
 
-  // Stubs get no ID, so they cannot be selected or renamed. They can still be moved.
+  // Stubs get no data-id, as they stand for nodes elsewhere and cannot be renamed.
   if (box.side) {
     group.setAttribute("data-stub", box.id);
     group.append(createText(box.label, centerX, centerY));

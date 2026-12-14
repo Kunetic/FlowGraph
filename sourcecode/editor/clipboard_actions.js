@@ -4,7 +4,7 @@
 import { findClipCenter, pasteClip } from "./clip_paste.js";
 import { makeClip, parseClip } from "./clipboard.js";
 import { shapeConnectors } from "./connector_shapes.js";
-import { deleteItems } from "./graph_edits.js";
+import { deleteItems, findItem } from "./graph_edits.js";
 
 const DUPLICATE_OFFSET = { x: 20, y: 20 };
 
@@ -40,16 +40,22 @@ export class ClipboardActions {
 
   /** Paste a copy of the selection next to it, leaving the clipboard alone. */
   duplicate() {
-    if (this.#canvas.selectedIds.size > 0) {
+    if (this.#hasSomethingToCopy()) {
       this.#add(this.#makeClip(), DUPLICATE_OFFSET);
     }
+  }
+
+  /** True if a node or line is selected. Outside nodes alone are not copied. */
+  #hasSomethingToCopy() {
+    return [...this.#canvas.selectedIds]
+      .some((id) => findItem(this.#store.graph, id) !== undefined);
   }
 
   /** Put the selection on the clipboard. Says whether there was anything to put there. */
   #copy(event) {
     // In a text field, or with text marked on the page, copying is about the text.
     const hasMarkedText = String(window.getSelection()) !== "";
-    if (isTyping() || hasMarkedText || this.#canvas.selectedIds.size === 0) {
+    if (isTyping() || hasMarkedText || !this.#hasSomethingToCopy()) {
       return false;
     }
 

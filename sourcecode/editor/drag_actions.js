@@ -30,7 +30,7 @@ export class DragActions {
       boxes.set(box.id, box);
     }
     this.#canvas.draw(this.#canvas.view.connectors, boxes);
-    // A stub is only moved, never dropped into anything.
+    // A stub is only moved, never dropped into anything, nor is what moves along with it.
     if (this.#canvas.boxes.get(nodeId).side) {
       return;
     }
@@ -44,17 +44,12 @@ export class DragActions {
   keepMove(nodeId, position, clientX, clientY) {
     markDropLevel(undefined);
     const box = this.#canvas.boxes.get(nodeId);
-    if (box?.side) {
-      const { viewId } = this.#canvas;
-      this.#store.apply(moveOutsideNode(this.#store.graph, viewId, box.nodeId, position));
-      return;
-    }
-    if (findItem(this.#store.graph, nodeId) === undefined) {
+    if (box === undefined || (!box.side && findItem(this.#store.graph, nodeId) === undefined)) {
       return;
     }
 
     const moved = this.#findMoved(nodeId, position);
-    const { level, target } = this.#findDropTarget(moved, clientX, clientY);
+    const { level, target } = box.side ? {} : this.#findDropTarget(moved, clientX, clientY);
     const parentId = level !== undefined ? level : target?.id;
     this.#store.apply(parentId === undefined
       ? this.#moveOnThisLevel(moved)
@@ -128,7 +123,7 @@ export class DragActions {
 
     // A selected node takes the rest of the selection with it, including loose line ends.
     const isMoving = (box) => (selectedIds.has(nodeId)
-      ? !box.side && selectedIds.has(box.connectorId ?? box.id)
+      ? selectedIds.has(box.connectorId ?? box.id)
       : box.id === nodeId);
 
     return [...boxes.values()].filter(isMoving)
@@ -145,12 +140,15 @@ export class DragActions {
     return { level, target };
   }
 
-  /** Save the new positions of moved nodes and loose line ends. */
+  /** Save the new positions of moved nodes, stubs and loose line ends. */
   #moveOnThisLevel(moved) {
-    const positions = new Map(moved.filter((box) => !box.isFree).map((box) => [box.id, box]));
+    const nodes = moved.filter((box) => !box.isFree && !box.side);
+    const positions = new Map(nodes.map((box) => [box.id, box]));
     const nodePositions = this.#canvas.findNodePositions();
-    const graph = moveNodes(this.#store.graph, positions, nodePositions);
     const { viewId } = this.#canvas;
+    const graph = moved.filter((box) => box.side).reduce((result, box) => (
+      moveOutsideNode(result, viewId, box.nodeId, box)
+    ), moveNodes(this.#store.graph, positions, nodePositions));
 
     return moved.filter((box) => box.isFree).reduce((result, box) => (
       setEnd(result, box.connectorId, box.end, { point: box }, viewId)
@@ -159,7 +157,7 @@ export class DragActions {
 
   /** Move the dragged nodes to another level. */
   #moveToLevel(moved, parentId) {
-    const nodeIds = moved.filter((box) => !box.isFree).map((box) => box.id);
+    const nodeIds = moved.filter((box) => !box.isFree && !box.side).map((box) => box.id);
     const positions = this.#canvas.findNodePositions();
 
     return moveNodesIntoNode(this.#store.graph, nodeIds, parentId, positions);

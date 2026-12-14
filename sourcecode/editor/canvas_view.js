@@ -34,7 +34,7 @@ export class CanvasView {
     return this.#boxes;
   }
 
-  /** The IDs of the selected nodes and connectors. */
+  /** The IDs of the selected nodes, stubs and connectors. */
   get selectedIds() {
     return this.#selectedIds;
   }
@@ -60,6 +60,12 @@ export class CanvasView {
     const icons = icon === null ? [] : this.#boxes.get(icon.nodeId)?.icons ?? [];
     if (icon !== null && !icons.some((item) => item.index === icon.index)) {
       this.select([]);
+    }
+
+    // So may a selected node, stub or line.
+    const shown = new Set([...this.#boxes.keys(), ...this.#view.connectors.map(({ id }) => id)]);
+    if ([...this.#selectedIds].some((id) => !shown.has(id))) {
+      this.select([...this.#selectedIds].filter((id) => shown.has(id)));
     }
 
     drawPath(this.#pathElement, this.#view.path);
@@ -111,14 +117,15 @@ export class CanvasView {
     this.#iconListener = listener;
   }
 
-  /** List the nodes and connectors that are completely inside a rectangle of the window. */
+  /** List the nodes, stubs and connectors that are completely inside a rectangle of the window. */
   findIdsInside({ left, top, right, bottom }) {
-    const shapes = this.#svg.querySelectorAll(".node[data-id] rect.box, .connector path.line");
+    const shapes = this.#svg.querySelectorAll(".node rect.box, .connector path.line");
     const isInside = (area) => area.left >= left && area.right <= right
       && area.top >= top && area.bottom <= bottom;
 
     return [...shapes].filter((shape) => isInside(shape.getBoundingClientRect()))
-      .map((shape) => shape.closest("[data-id]").getAttribute("data-id"));
+      .map((shape) => shape.closest("[data-box], [data-id]"))
+      .map((item) => item.getAttribute("data-box") ?? item.getAttribute("data-id"));
   }
 
   /** Where the nodes of this level are now, by node ID. */

@@ -57,9 +57,11 @@ export function watchPointer(svg, actions) {
   }, { passive: false });
 }
 
-/** Find which node or connector the mouse is on. */
+/** Find which node, stub or connector the mouse is on. */
 function findId(event) {
-  return event.target.closest("[data-id]")?.getAttribute("data-id") ?? null;
+  const item = event.target.closest("[data-id], [data-stub]");
+
+  return item?.getAttribute("data-id") ?? item?.getAttribute("data-stub") ?? null;
 }
 
 /** Find which of a node's attachments has its icon under the mouse, if any. */
@@ -108,12 +110,6 @@ function handlePress(event, actions) {
 
 /** Start dragging whatever is under the mouse. */
 function startDrag(event, id, actions) {
-  const stubId = event.target.closest("[data-stub]")?.getAttribute("data-stub");
-  if (stubId !== undefined) {
-    startStubDrag(event, stubId, actions);
-    return;
-  }
-
   const end = event.target.closest("[data-end]")?.getAttribute("data-end");
   const edges = event.target.closest("[data-resize]")?.getAttribute("data-resize");
   if (end !== undefined) {
@@ -157,12 +153,6 @@ function startItemDrag(event, id, actions) {
   // A click on the title renames the node. Dragging by the title still moves it.
   const isOnLabel = event.target.closest("[data-label]") !== null;
   followNodeDrag(event, box, actions, isOnLabel ? () => actions.onClickLabel(id) : click);
-}
-
-/** Drag the box of an outside node. It cannot be selected, so a click clears the selection. */
-function startStubDrag(event, stubId, actions) {
-  const click = () => actions.onSelect(null);
-  followNodeDrag(event, actions.getBoxes().get(stubId), actions, click);
 }
 
 /** Draw a selection rectangle. A click without movement does what click() says. */

@@ -40,9 +40,7 @@ export class CanvasActions {
   select(id) {
     this.#labelEditor.commit();
 
-    // Stubs stand for nodes elsewhere, so they cannot be selected.
-    const exists = findItem(this.#store.graph, id) !== undefined;
-    this.#canvas.select(exists ? [id] : []);
+    this.#canvas.select(this.#isSelectable(id) ? [id] : []);
   }
 
   /** Select one decoration's icon, which opens it. */
@@ -53,7 +51,7 @@ export class CanvasActions {
 
   /** Add a node or connector to the selection, or take it out. */
   toggle(id) {
-    if (findItem(this.#store.graph, id) === undefined) {
+    if (!this.#isSelectable(id)) {
       return;
     }
 
@@ -73,8 +71,8 @@ export class CanvasActions {
   /** Select everything on the current level. */
   selectAll() {
     this.#labelEditor.commit();
-    const { nodes, connectors } = this.#canvas.view;
-    this.#canvas.select([...nodes, ...connectors].map((item) => item.id));
+    const { nodes, stubs, connectors } = this.#canvas.view;
+    this.#canvas.select([...nodes, ...stubs, ...connectors].map((item) => item.id));
   }
 
   /** True if a node is one of several selected items. */
@@ -138,7 +136,8 @@ export class CanvasActions {
     }
 
     const graph = this.#store.graph;
-    const ids = [...this.#canvas.selectedIds];
+    // Outside nodes only stand for nodes elsewhere, so they are left alone.
+    const ids = [...this.#canvas.selectedIds].filter((id) => findItem(graph, id) !== undefined);
     const inside = ids.flatMap((id) => findContents(graph, id));
     const count = new Set(inside.filter((id) => !ids.includes(id))).size;
 
@@ -198,6 +197,12 @@ export class CanvasActions {
       this.#canvas.reveal(nodeId);
     }, { once: true });
     window.location.hash = parentId === null ? "" : buildOpenAddress(parentId);
+  }
+
+  /** True for a node, a connector or the box of an outside node. */
+  #isSelectable(id) {
+    return findItem(this.#store.graph, id) !== undefined
+      || this.#canvas.boxes.get(id)?.side !== undefined;
   }
 
   /** Put the text field over the label of a node or connector. */

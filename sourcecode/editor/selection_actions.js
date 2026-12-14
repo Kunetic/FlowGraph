@@ -47,7 +47,8 @@ export class SelectionActions {
     if (id === null || !this.#canvas.selectedIds.has(id)) {
       this.#actions.select(id);
     }
-    if (this.#canvas.selectedIds.size > 0) {
+    // Outside nodes alone have nothing to offer.
+    if (this.#listItems().length > 0) {
       showContextMenu(x, y, () => this.#listItems());
     }
   }
@@ -62,7 +63,9 @@ export class SelectionActions {
     if (nodeIds.length > 0) {
       items.push({ label: "Group into new node", run: () => this.#group(nodeIds) });
     }
-    items.push({ label: "Delete", run: () => this.#actions.deleteSelected() });
+    if (selected.some((id) => findItem(this.#store.graph, id) !== undefined)) {
+      items.push({ label: "Delete", run: () => this.#actions.deleteSelected() });
+    }
 
     return items;
   }
