@@ -5,6 +5,7 @@ import { hasArrow } from "./arrows.js";
 import { findAttachPoints } from "./attach_points.js";
 import { findCenter, findEdgePoint } from "./box_geometry.js";
 import { findRoute } from "./curve_route.js";
+import { spreadLabels } from "./label_layout.js";
 
 const PARALLEL_SPACING = 18;
 const LOOP_SIZE = 30;
@@ -14,7 +15,8 @@ export const ARROW_LENGTH = 10;
 
 /**
  * Give every connector an SVG path and a spot for its label.
- * Connectors between the same two nodes are spread out so none of them hides another.
+ * Connectors between the same two nodes are spread out so none of them hides another,
+ * and labels are kept off each other.
  *
  * @param {object[]} connectors The lines of the view.
  * @param {Map<string, object>} boxes The boxes from placeNodes().
@@ -55,7 +57,7 @@ export function shapeConnectors(connectors, boxes) {
     return { connector, ...shapeLine(connector, from, boxes.get(connector.to), shift) };
   });
 
-  return shapes;
+  return spreadLabels(shapes);
 }
 
 /** Draw a straight line between the edges of two boxes, moved sideways by shift. */
@@ -80,6 +82,10 @@ function shapeLine(connector, from, to, shift) {
     end,
     labelX: (start.x + end.x) / 2,
     labelY: (start.y + end.y) / 2,
+    pointAt: (share) => ({
+      x: start.x + (end.x - start.x) * share,
+      y: start.y + (end.y - start.y) * share,
+    }),
   };
 }
 
@@ -99,25 +105,29 @@ function bend(connector, pieces) {
       + `${piece.endControl.x} ${piece.endControl.y}, ${end.x} ${end.y}`;
   });
 
+  const pointAt = (share) => findPoint(pieces, share);
+  const middle = pointAt(0.5);
+
   return {
     path: `M ${first.x} ${first.y} ${curves.join(" ")}`,
     start: head.start,
     end: tail.end,
-    ...findMiddle(pieces),
+    labelX: middle.x,
+    labelY: middle.y,
+    pointAt,
   };
 }
 
-/** The spot halfway along a curve: where two pieces meet, or the middle of the middle one. */
-function findMiddle(pieces) {
-  const half = pieces.length / 2;
-  const { start, startControl, endControl, end } = pieces[Math.floor(half)];
-  if (Number.isInteger(half)) {
-    return { labelX: start.x, labelY: start.y };
-  }
-  const middle = (axis) => (start[axis] + end[axis]) / 8
-    + ((startControl[axis] + endControl[axis]) * 3) / 8;
+/** The spot a share of the way along a curve. Every piece counts as equally long. */
+function findPoint(pieces, share) {
+  const number = Math.min(pieces.length - 1, Math.floor(share * pieces.length));
+  const { start, startControl, endControl, end } = pieces[number];
+  const t = share * pieces.length - number;
+  const s = 1 - t;
+  const along = (axis) => s * s * s * start[axis] + 3 * s * s * t * startControl[axis]
+    + 3 * s * t * t * endControl[axis] + t * t * t * end[axis];
 
-  return { labelX: middle("x"), labelY: middle("y") };
+  return { x: along("x"), y: along("y") };
 }
 
 /** Draw a loop on the top edge for a node that connects to itself. */
@@ -131,8 +141,8 @@ function shapeLoop(connector, box, index) {
 
   const shape = bend(connector, [{ start, startControl, endControl, end }]);
 
-  // The label of a loop sits on its outer corner.
-  return { ...shape, labelX: right, labelY: box.y - size * 0.7 };
+  // The label of a loop stays on its outer corner.
+  return { ...shape, labelX: right, labelY: box.y - size * 0.7, pointAt: undefined };
 }
 
 /** Pull a line's end back far enough to make room for the arrow tip. */
