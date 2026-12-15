@@ -13,6 +13,7 @@ import { GraphStore } from "./graph_store.js";
 import { LabelEditor } from "./label_editor.js";
 import { watchPalette } from "./palette.js";
 import { watchPointer } from "./pointer_controls.js";
+import { RecentMenuItems } from "./recent_menu_items.js";
 import { SelectionActions } from "./selection_actions.js";
 import { TopBar } from "./top_bar.js";
 import { Viewport } from "./viewport.js";
@@ -64,12 +65,14 @@ function createParts(report) {
   const actions = new CanvasActions(store, canvas, labelEditor, viewport);
   const topBar = new TopBar({ fileName: element("file-name"), status: element("status") });
   const files = new FileActions(store, topBar, labelEditor);
+  const recentItems = new RecentMenuItems(element("menu"));
   new FileMenu(element("menu-button"), element("menu"), {
     open: () => files.open(),
     save: () => files.save(),
     saveAs: () => files.saveAs(),
     rename: () => files.rename(),
-  });
+    openRecent: (path) => files.openRecent(path),
+  }, () => recentItems.refresh());
 
   const drags = new DragActions(store, canvas, viewport);
   const menus = new SelectionActions(store, canvas, actions);

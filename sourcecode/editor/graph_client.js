@@ -4,6 +4,8 @@ const GRAPH_ADDRESS = "/api/graph";
 const OPEN_ADDRESS = "/api/graph/open";
 const SAVE_AS_ADDRESS = "/api/graph/save-as";
 const RENAME_ADDRESS = "/api/graph/rename";
+const RECENT_ADDRESS = "/api/graph/recent";
+const OPEN_RECENT_ADDRESS = "/api/graph/open-recent";
 const ANSWERS_WITH_DETAILS = [200, 409, 422];
 
 /**
@@ -53,6 +55,33 @@ export async function saveGraphAs(graph) {
  */
 export async function openGraphFile() {
   return sendRequest(OPEN_ADDRESS, "POST", {});
+}
+
+/**
+ * Ask the server which graph files were opened recently.
+ *
+ * @returns {Promise<{path: string, name: string}[]>} The files, newest first,
+ *     without the one that is open now.
+ */
+export async function fetchRecentFiles() {
+  const response = await fetch(RECENT_ADDRESS);
+
+  if (!response.ok) {
+    throw new Error(`The server answered with status ${response.status}.`);
+  }
+
+  return (await response.json()).files;
+}
+
+/**
+ * Switch to a file from the recent list.
+ *
+ * @param {string} path A path given by fetchRecentFiles.
+ * @returns {Promise<{status: string, errors: string[], name: ?string}>}
+ *     Status is "opened", "busy" or "invalid".
+ */
+export async function openRecentFile(path) {
+  return sendRequest(OPEN_RECENT_ADDRESS, "POST", { path });
 }
 
 /**

@@ -1,4 +1,4 @@
-"""Tests for "Save as" and "Rename"."""
+"""Tests for "Save as", "Rename", "Open" and the recent files."""
 
 import shutil
 import tempfile
@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sourcecode.server.graph_document import GraphDocument
 from sourcecode.server.graph_file import load_graph
+from sourcecode.server.recent_files import RecentFiles
 from sourcecode.server.system_dialogs import DialogError
 
 EXAMPLE_PATH = Path(__file__).parent.parent / "data" / "example_graph.json"
@@ -90,6 +91,46 @@ class GraphDocumentTest(unittest.TestCase):
         for name in ("", "../out", "a\\b", ".hidden", "what?", "taken"):
             self.assertEqual(self.document.rename(lambda _: name)["status"], "invalid", name)
         self.assertEqual(self.names(), ["graph.json", "taken.json"])
+
+    def start_with_recent_files(self) -> RecentFiles:
+        """Reopen the example as a document that keeps a recent list."""
+
+        recent = RecentFiles(self.folder / "recent.json", 5)
+        self.document = GraphDocument(self.folder / "graph.json", recent)
+        return recent
+
+    def test_open_recent_switches_only_to_listed_files(self) -> None:
+        """A file on the list opens. Any other path is refused."""
+
+        self.start_with_recent_files()
+        other = self.folder / "other.json"
+        shutil.copy(EXAMPLE_PATH, other)
+        self.document.open(lambda _: other)
+
+        # The first file is now on the list, the open one is left out of it.
+        listed = [item["name"] for item in self.document.list_recent()]
+        self.assertEqual(listed, ["graph.json"])
+
+        for refused in (str(other), str(self.folder / "bad.json"), None):
+            result = self.document.open_recent(refused)
+            self.assertEqual(result["status"], "invalid", refused)
+        self.assertEqual(self.document.path, other)
+
+        path = self.document.list_recent()[0]["path"]
+        self.assertEqual(self.document.open_recent(path)["status"], "opened")
+        self.assertEqual(self.document.path, self.folder / "graph.json")
+
+    def test_save_as_and_rename_are_remembered(self) -> None:
+        """Every file that becomes the open one lands on the list."""
+
+        recent = self.start_with_recent_files()
+
+        self.document.save_as(self.graph, lambda current: self.folder / "copy")
+        self.document.rename(lambda _: "renamed")
+
+        # "copy.json" was renamed away, so it is gone. The original is still there.
+        self.assertEqual([path.name for path in recent.list_files()],
+                         ["renamed.json", "graph.json"])
 
     def test_missing_dialog_is_reported(self) -> None:
         """A system without a dialog program gets an explanation."""

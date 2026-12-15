@@ -11,12 +11,15 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from sourcecode.server.graph_document import GraphDocument
+from sourcecode.server.recent_files import RecentFiles
 from sourcecode.server.system_dialogs import ask_new_name, ask_open_path, ask_save_path
 
 GRAPH_ADDRESS = "/api/graph"
 OPEN_ADDRESS = "/api/graph/open"
 SAVE_AS_ADDRESS = "/api/graph/save-as"
 RENAME_ADDRESS = "/api/graph/rename"
+RECENT_ADDRESS = "/api/graph/recent"
+OPEN_RECENT_ADDRESS = "/api/graph/open-recent"
 MAX_UPLOAD_BYTES = 10_000_000
 STATUS_CODES = {
     "saved": HTTPStatus.OK,
@@ -57,6 +60,8 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
 
         if self.path == GRAPH_ADDRESS:
             self._send_json(HTTPStatus.OK, self.document.build_report())
+        elif self.path == RECENT_ADDRESS:
+            self._send_json(HTTPStatus.OK, {"files": self.document.list_recent()})
         else:
             super().do_GET()
 
@@ -75,7 +80,7 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
         self._send_result(self.document.save(upload["graph"], upload["fingerprint"]))
 
     def do_POST(self) -> None:
-        """Run "Open", "Save as" or "Rename", which all show a system dialog."""
+        """Run "Open", "Save as" or "Rename", or open a recent file."""
 
         # Other websites cannot send this type without permission, which we never give.
         if self.headers.get("Content-Type") != "application/json":
@@ -91,6 +96,8 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
             self._send_result(self.document.open(ask_open_path))
         elif self.path == RENAME_ADDRESS:
             self._send_result(self.document.rename(ask_new_name))
+        elif self.path == OPEN_RECENT_ADDRESS:
+            self._send_result(self.document.open_recent(upload.get("path")))
         else:
             self.send_error(HTTPStatus.NOT_FOUND)
 
@@ -131,11 +138,12 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def create_server(graph_path: Path, editor_folder: Path,
-                  host: str, port: int) -> ThreadingHTTPServer:
+def create_server(graph_path: Path, editor_folder: Path, host: str, port: int,
+                  recent_files: RecentFiles | None = None) -> ThreadingHTTPServer:
     """Set up a server for one graph, ready to be started."""
 
-    handler = partial(GraphRequestHandler, document=GraphDocument(graph_path),
+    document = GraphDocument(graph_path, recent_files)
+    handler = partial(GraphRequestHandler, document=document,
                       directory=str(editor_folder))
 
     return ThreadingHTTPServer((host, port), handler)

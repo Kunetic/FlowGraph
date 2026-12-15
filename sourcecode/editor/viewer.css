@@ -447,3 +447,11 @@ body {
 marker path {
   fill: #334e68;
 }
+
+.popup-menu .menu-heading {
+  margin-top: 4px;
+  padding: 6px 16px 2px;
+  border-top: 1px solid #cbd2d9;
+  color: #52606d;
+  font-size: 12px;
+}

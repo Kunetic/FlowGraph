@@ -1,2 +1,6 @@
 # Files Python creates while running.
 __pycache__/
+
+# The list of recently opened graphs is personal.
+data/recent_files.json
+data/untitled.json

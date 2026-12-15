@@ -7,19 +7,26 @@ export class FileMenu {
   /**
    * @param {HTMLButtonElement} button Opens and closes the menu.
    * @param {HTMLElement} list The menu. Each item names its action in data-action.
-   * @param {Object<string, () => void>} actions What each item does.
+   * @param {Object<string, (path?: string) => void>} actions What each item does.
+   *     An item may also carry a path in data-path, which its action receives.
+   * @param {() => void} [onOpen] Called each time the menu is opened.
    */
-  constructor(button, list, actions) {
+  constructor(button, list, actions, onOpen = () => {}) {
     this.#button = button;
     this.#list = list;
 
-    button.addEventListener("click", () => this.#setOpen(list.hidden));
+    button.addEventListener("click", () => {
+      if (list.hidden) {
+        onOpen();
+      }
+      this.#setOpen(list.hidden);
+    });
 
     list.addEventListener("click", (event) => {
       const item = event.target.closest("[data-action]");
       if (item !== null) {
         this.#setOpen(false);
-        actions[item.dataset.action]();
+        actions[item.dataset.action](item.dataset.path);
       }
     });
     this.#closeWhenLeft();

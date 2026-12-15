@@ -2,6 +2,7 @@
 
 This is the only place that knows which file that is.
 "Open", "Save as" and "Rename" change it, and later saves then go to the new file.
+Every file that becomes the open one is also noted in the recent files.
 """
 
 import threading
@@ -12,6 +13,7 @@ from sourcecode.server.graph_file import read_fingerprint, save_graph
 from sourcecode.server.graph_report import build_graph_report
 from sourcecode.server.graph_save import save_edited_graph
 from sourcecode.server.graph_validation import find_graph_errors
+from sourcecode.server.recent_files import RecentFiles
 from sourcecode.server.system_dialogs import DialogError
 
 SUFFIX = ".json"
@@ -23,11 +25,12 @@ FORBIDDEN_CHARACTERS = '<>:"/\\|?*'
 class GraphDocument:
     """One open graph file and the things you can do with it."""
 
-    def __init__(self, path: Path) -> None:
-        """Open the document at the given path."""
+    def __init__(self, path: Path, recent_files: RecentFiles | None = None) -> None:
+        """Open the document at the given path, and note it in the recent files."""
 
-        self._path = path.resolve()
+        self._recent_files = recent_files
         self._dialog_lock = threading.Lock()
+        self._set_path(path)
 
     @property
     def path(self) -> Path:
@@ -39,6 +42,15 @@ class GraphDocument:
         """Give the editor the graph, or its problems, and the file name."""
 
         return {**build_graph_report(self._path), "name": self._path.name}
+
+    def list_recent(self) -> list[dict]:
+        """List the recent files other than the open one."""
+
+        if self._recent_files is None:
+            return []
+
+        return [{"path": str(path), "name": path.name}
+                for path in self._recent_files.list_files() if path != self._path]
 
     def save(self, graph: object, fingerprint: str) -> dict:
         """Save an edited graph to the open file."""
@@ -58,6 +70,11 @@ class GraphDocument:
         """Ask for another file and continue with that one."""
 
         return self._run_exclusively(lambda: self._open_chosen(ask_path))
+
+    def open_recent(self, path: str) -> dict:
+        """Continue with a file from the recent list, and with nothing else."""
+
+        return self._run_exclusively(lambda: self._open_recent_file(path))
 
     def rename(self, ask_name: Callable[[str], str | None]) -> dict:
         """Ask for a new name and rename the open file."""
@@ -90,7 +107,7 @@ class GraphDocument:
             return _result("invalid", errors=[f"{target.name} already exists."])
 
         save_graph(graph, target)
-        self._path = target.resolve()
+        self._set_path(target)
 
         return _result("saved", fingerprint=read_fingerprint(target), name=target.name)
 
@@ -101,13 +118,34 @@ class GraphDocument:
         if chosen is None:
             return _result("cancelled")
 
+        return self._switch_to(chosen)
+
+    def _open_recent_file(self, path: str) -> dict:
+        """Switch to a recent file, if the path really is on the list."""
+
+        known = [item["path"] for item in self.list_recent()]
+        if path not in known:
+            return _result("invalid", errors=["That file is not in the recent files."])
+
+        return self._switch_to(Path(path))
+
+    def _switch_to(self, chosen: Path) -> dict:
+        """Continue with another file, unless it is not a proper graph."""
+
         # A broken file is refused, so the current one stays open.
         errors = build_graph_report(chosen)["errors"]
         if errors:
             return _result("invalid", errors=errors)
-        self._path = chosen.resolve()
+        self._set_path(chosen)
 
         return _result("opened", name=chosen.name)
+
+    def _set_path(self, path: Path) -> None:
+        """Make this the open file, and remember it as a recent one."""
+
+        self._path = path.resolve()
+        if self._recent_files is not None:
+            self._recent_files.add(self._path)
 
     def _rename_to_chosen(self, ask_name: Callable) -> dict:
         """Give the open file the name the user types."""
@@ -126,7 +164,7 @@ class GraphDocument:
             return _result("invalid", errors=[f"{target.name} already exists."])
 
         self._path.rename(target)
-        self._path = target
+        self._set_path(target)
 
         return _result("renamed", name=target.name)
 

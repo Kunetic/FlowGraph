@@ -1,6 +1,6 @@
-// What the file menu does: Open, Save, Save as and Rename.
+// What the file menu does: Open, Open recent, Save, Save as and Rename.
 
-import { openGraphFile, renameGraphFile, saveGraphAs } from "./graph_client.js";
+import { openGraphFile, openRecentFile, renameGraphFile, saveGraphAs } from "./graph_client.js";
 
 export class FileActions {
   #store;
@@ -20,13 +20,27 @@ export class FileActions {
 
   /** Switch to a file picked in the system's dialog. */
   async open() {
+    await this.#switchFile(openGraphFile);
+  }
+
+  /**
+   * Switch to a file from the recent list.
+   *
+   * @param {string} path The file to open.
+   */
+  async openRecent(path) {
+    await this.#switchFile(() => openRecentFile(path));
+  }
+
+  /** Ask before dropping edits, then switch to the file the request gives. */
+  async #switchFile(request) {
     this.#labelEditor.commit();
     if (this.#store.hasUnsavedChanges && !window.confirm("Discard unsaved changes?")) {
       return;
     }
 
     await this.#run("Not opened", async () => {
-      const result = await openGraphFile();
+      const result = await request();
 
       // Loading the page again starts afresh with the new file.
       if (result.status === "opened") {
