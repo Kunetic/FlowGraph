@@ -143,6 +143,12 @@ body {
   font-weight: bold;
 }
 
+/* Sits close behind the file name, closing most of the bar's gap. */
+#unsaved-dot {
+  margin-left: -10px;
+  color: #1d6fd6;
+}
+
 #status {
   color: #a61b1b;
 }

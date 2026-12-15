@@ -3,9 +3,9 @@
 export class TopBar {
   #elements;
   #name = "";
-  #hasUnsavedChanges = false;
 
-  /** @param {{fileName: HTMLElement, status: HTMLElement}} elements The parts to use. */
+  /** @param {{fileName: HTMLElement, unsavedDot: HTMLElement, status: HTMLElement}} elements
+   *     The parts to use. */
   constructor(elements) {
     this.#elements = elements;
   }
@@ -18,24 +18,16 @@ export class TopBar {
   /** Show which file is open. */
   setFileName(name) {
     this.#name = name;
-    this.#showName();
+    this.#elements.fileName.textContent = name;
   }
 
-  /** Mark the file name when there is something to save. */
+  /** Show a dot after the file name when there is something to save. */
   setUnsaved(hasUnsavedChanges) {
-    this.#hasUnsavedChanges = hasUnsavedChanges;
-    this.#showName();
+    this.#elements.unsavedDot.hidden = !hasUnsavedChanges;
   }
 
   /** Show a message, such as why saving failed. */
   setStatus(message) {
     this.#elements.status.textContent = message;
-  }
-
-  /** A dot in front of the name means there are unsaved changes. */
-  #showName() {
-    const title = `${this.#hasUnsavedChanges ? "● " : ""}${this.#name}`;
-
-    this.#elements.fileName.textContent = title;
   }
 }

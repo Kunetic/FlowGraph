@@ -63,7 +63,11 @@ function createParts(report) {
     actions.rename(id, label);
   });
   const actions = new CanvasActions(store, canvas, labelEditor, viewport);
-  const topBar = new TopBar({ fileName: element("file-name"), status: element("status") });
+  const topBar = new TopBar({
+    fileName: element("file-name"),
+    unsavedDot: element("unsaved-dot"),
+    status: element("status"),
+  });
   const files = new FileActions(store, topBar, labelEditor);
   const recentItems = new RecentMenuItems(element("menu"));
   new FileMenu(element("menu-button"), element("menu"), {
