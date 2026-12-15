@@ -42,14 +42,14 @@ test("a node shows an icon per attachment, and one for a nested graph", () => {
 
 test("icons wrap into centered rows", () => {
   const icons = [1, 2, 3].map((index) => ({ kind: "text", index }));
-  const places = placeIcons({ x: 0, y: 0, width: 66, height: 94, icons });
+  const places = placeIcons({ x: 0, y: 0, width: 90, height: 118, icons });
 
-  assert.deepEqual(places.map(({ x, y }) => [x, y]), [[6, 28], [36, 28], [21, 58]]);
-  assert.equal(findIconHeight(3, 66), 94);
+  assert.deepEqual(places.map(({ x, y }) => [x, y]), [[6, 28], [48, 28], [27, 70]]);
+  assert.equal(findIconHeight(3, 90), 118);
 });
 
 test("the room under the title is there when the box is tall enough", () => {
   const firstY = (height) => placeIcons({ x: 0, y: 0, width: 120, height, icons: [{}] })[0].y;
 
-  assert.deepEqual([64, 67, 70, 200].map(firstY), [28, 31, 34, 34]);
+  assert.deepEqual([76, 79, 82, 200].map(firstY), [28, 31, 34, 34]);
 });

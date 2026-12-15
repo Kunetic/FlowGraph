@@ -34,8 +34,8 @@ test("a long label is cut to the limit", () => {
 });
 
 test("a narrowed box grows to keep its icons", () => {
-  const box = { x: 0, y: 0, width: 160, height: 62, minWidth: 66, minHeight: 62,
+  const box = { x: 0, y: 0, width: 160, height: 118, minWidth: 66, minHeight: 118,
     icons: [{}, {}, {}, {}] };
 
-  assert.deepEqual(resizeBox(box, "e", -94, 0), { x: 0, y: 0, width: 66, height: 94 });
+  assert.deepEqual(resizeBox(box, "e", -94, 0), { x: 0, y: 0, width: 66, height: 202 });
 });

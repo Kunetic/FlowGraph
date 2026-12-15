@@ -1,6 +1,6 @@
 // Places the small square icons of a node's decorations in rows under its title.
 
-export const ICON_SIZE = 24;
+export const ICON_SIZE = 36;
 export const TITLE_HEIGHT = 28;
 // Extra room under the title, when the box is tall enough for it.
 export const TITLE_SPACING = 6;

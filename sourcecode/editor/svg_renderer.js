@@ -7,13 +7,22 @@ import { ICON_SIZE, placeIcons, TITLE_HEIGHT } from "./icon_layout.js";
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const LABEL_LIFT = 9;
 const HANDLE_RADIUS = 6;
-// What each kind of icon is called and looks like, drawn in a square of ICON_SIZE.
+// What each kind of icon is called and looks like, drawn in a square of 24 and scaled to fit.
 const ICONS = {
   text: { name: "Text", shape: "M6 7H18M6 12H18M6 17H13" },
-  graph: { name: "Open graph", shape: "M9 6L18 12L9 18Z" },
+  // Three small nodes joined by lines.
+  graph: {
+    name: "Open graph",
+    shape: "M4.5 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"
+      + "M14.5 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"
+      + "M9.5 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"
+      + "M9.5 8H14.5M8.2 10.2L10.8 14.8M15.8 10.2L13.2 14.8",
+  },
   unknown: { name: "Unknown kind", shape: "M9 9a3 3 0 1 1 3 4v2M12 18v.5" },
 };
 const RESIZE_ZONE = 8;
+const ICON_DRAWING_SIZE = 24;
+const ICON_CORNER = 5;
 
 /**
  * Fill an SVG element with one view of the graph.
@@ -141,6 +150,7 @@ function createLabel(content, x, y) {
 /** Make the small square button for one decoration. */
 function createIcon({ kind, index, x, y }) {
   const { name, shape } = ICONS[kind];
+  const scale = ICON_SIZE / ICON_DRAWING_SIZE;
   const icon = createElement("g", { class: "icon", "data-icon": kind, "data-index": index });
   // The nested graph's icon opens it on a click.
   if (kind === "graph") {
@@ -151,8 +161,10 @@ function createIcon({ kind, index, x, y }) {
 
   icon.append(
     tip,
-    createElement("rect", { x, y, width: ICON_SIZE, height: ICON_SIZE, rx: 5 }),
-    createElement("path", { d: shape, transform: `translate(${x} ${y})` }),
+    createElement("rect", {
+      x, y, width: ICON_SIZE, height: ICON_SIZE, rx: ICON_CORNER * scale,
+    }),
+    createElement("path", { d: shape, transform: `translate(${x} ${y}) scale(${scale})` }),
   );
 
   return icon;
