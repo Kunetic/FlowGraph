@@ -2,7 +2,7 @@
 
 People and AIs both edit graph files by hand, so mistakes will happen.
 This module finds those mistakes and describes them in plain English.
-The format itself is written down in research/file_format.md.
+The format itself is written down in sourcecode/editor/file_format.md.
 """
 
 import math

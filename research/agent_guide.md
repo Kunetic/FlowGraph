@@ -2,8 +2,9 @@
 
 You are asked to read a code project and write a flow-graph of it.
 The result is one JSON file that people open in the FlowGraph editor.
-The full format is in `research/file_format.md` in the FlowGraph repository.
-This page only tells you what you need to get started.
+Read the file format first: `sourcecode/editor/file_format.md` in the FlowGraph repository.
+It has the fields, the rules and an example.
+This page adds what is special about drawing a code project.
 
 ## Where to save it
 
@@ -20,38 +21,8 @@ It then lives in version control next to the code it describes.
 - Use a `text` attachment for a longer explanation, written in Markdown.
 - Aim for 10 to 40 nodes in total. Too many nodes make the picture useless.
   Put detail one level down, inside a parent node.
-
-## Rules you must follow
-
-- Top level: `version` (the number 1), `nodes`, `connectors`. Both lists can be empty.
-- Every node and connector has an `id`. IDs are unique across the whole file.
-  Short snake_case names work well.
-- Nesting is a flat list. A node inside another has `"parent": "<id of the container>"`.
-  Do not put nodes inside nodes.
-- A connector has `from` and `to`, both IDs of existing nodes.
-  It may point to a node on any level, also across containers.
 - Leave out `layout`. The editor places nodes automatically.
-- Do not invent field names. Unknown fields are errors. Extra facts go in `meta`.
-
-## Example
-
-```json
-{
-  "version": 1,
-  "nodes": [
-    { "id": "server", "label": "Server", "meta": { "folder": "src/server" } },
-    { "id": "routes", "label": "Routes", "parent": "server" },
-    { "id": "database", "label": "Database access", "parent": "server" },
-    { "id": "client", "label": "Web client", "attachments": [
-      { "type": "text", "text": "Single page app.\n\n- Talks to the server over HTTP" }
-    ] }
-  ],
-  "connectors": [
-    { "id": "c1", "from": "client", "to": "routes", "label": "HTTP" },
-    { "id": "c2", "from": "routes", "to": "database", "label": "queries" }
-  ]
-}
-```
+- Short snake_case names work well as IDs.
 
 ## Check your work
 

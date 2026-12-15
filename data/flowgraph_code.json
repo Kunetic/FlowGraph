@@ -864,12 +864,12 @@
       "label": "File format",
       "parent": "data",
       "meta": {
-        "file": "research/file_format.md"
+        "file": "sourcecode/editor/file_format.md"
       },
       "attachments": [
         {
           "type": "text",
-          "text": "Fields and rules of version 1.\n\n`research/file_format.md`"
+          "text": "Fields and rules of version 1.\n\n`sourcecode/editor/file_format.md`"
         }
       ]
     },
