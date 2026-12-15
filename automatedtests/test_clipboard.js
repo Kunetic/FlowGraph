@@ -72,3 +72,34 @@ test("other clipboard text is ignored", () => {
     assert.equal(parseClip(text), null, text);
   }
 });
+
+test("a whole graph file can be pasted, with or without positions", () => {
+  const file = {
+    version: 1,
+    nodes: [{ id: "box", label: "Box" }, { id: "inner", parent: "box" }, { id: "other" }],
+    connectors: [{ id: "line", from: "inner", to: "other", label: "uses" }],
+  };
+  const result = pasteClip(graph, parseClip(JSON.stringify(file)), where);
+
+  assert.deepEqual(result.ids, ["n1", "n3"]);
+  assert.deepEqual(result.graph.nodes.slice(4), [
+    { id: "n1", label: "Box" }, { id: "n2", parent: "n1" }, { id: "n3" },
+  ]);
+  assert.deepEqual(lineOf(result, "c1"), { id: "c1", from: "n2", to: "n3", label: "uses" });
+  assert.equal(result.graph.layout.n1, undefined);
+
+  const placed = parseClip(JSON.stringify({ ...file, layout: { box: { x: 5, y: 6 } } }));
+  assert.deepEqual(pasteClip(graph, placed, where).graph.layout.n1, { x: 15, y: 26 });
+});
+
+test("a graph file that is broken is ignored", () => {
+  const broken = [
+    { version: 1, nodes: [{ label: "no id" }], connectors: [] },
+    { version: 1, nodes: [] },
+    { version: 1, nodes: [], connectors: [], layout: null },
+  ];
+
+  for (const file of broken) {
+    assert.equal(parseClip(JSON.stringify(file)), null, JSON.stringify(file));
+  }
+});

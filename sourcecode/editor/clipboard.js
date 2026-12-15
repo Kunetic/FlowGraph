@@ -5,6 +5,7 @@
 import { findContents } from "./graph_edits.js";
 
 const CLIP_MARK = "clip";
+const GRAPH_VERSION = 1;
 const ENDS = ["from", "to"];
 
 /**
@@ -72,6 +73,7 @@ function copyLines(graph, selectedIds, copied, { ends, layout }) {
 
 /**
  * Read a clip from clipboard text.
+ * A whole graph file is read as a clip too, so a graph written elsewhere can be pasted.
  *
  * @param {string} text Whatever was on the clipboard.
  * @returns {?object} The clip, or null if the text is something else.
@@ -82,6 +84,12 @@ export function parseClip(text) {
     clip = JSON.parse(text);
   } catch {
     return null;
+  }
+
+  // A graph file has no clip mark and may have no positions. It comes from no open file.
+  if (clip?.version === GRAPH_VERSION) {
+    const { nodes, connectors, layout = {} } = clip;
+    clip = { flowgraph: CLIP_MARK, source: null, nodes, connectors, layout };
   }
 
   const isItem = (item) => typeof item?.id === "string" && item.id !== "";
