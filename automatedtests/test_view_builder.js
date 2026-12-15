@@ -23,20 +23,41 @@ function describe([kind, detail]) {
   return `${kind}-${detail}`;
 }
 
-/** Write the lines of a view in a short form. */
-function lines(openId) {
+/** Write the lines of a view in a short form. A summary line is named by its ends. */
+function lines(openId, options) {
   const name = (id) => (id.startsWith("[") ? describe(JSON.parse(id)) : id);
 
-  return buildView(graph, openId).connectors
-    .map((line) => `${line.id}:${name(line.from)}>${name(line.to)}`);
+  return buildView(graph, openId, options).connectors
+    .map((line) => `${line.isSummary ? "summary" : line.id}:${name(line.from)}>${name(line.to)}`);
 }
 
 test("the top level shows closed boxes and hides what is inside them", () => {
-  assert.deepEqual(lines(null), ["save:app>db", "topLoose:app>free-to"]);
+  assert.deepEqual(lines(null), ["topLoose:app>free-to", "summary:app>db"]);
 });
 
 test("lines that leave a level end at stubs", () => {
-  assert.deepEqual(lines("app"), ["request:ui>core", "save:core>stub-db"]);
+  assert.deepEqual(lines("app"), ["summary:ui>core", "summary:core>stub-db"]);
+});
+
+test("lines from inside closed boxes can be hidden, and their stubs with them", () => {
+  assert.deepEqual(lines("app", { showSummaries: false }), []);
+  assert.deepEqual(buildView(graph, "app", { showSummaries: false }).stubs, []);
+  assert.deepEqual(lines("core", { showSummaries: false }).length, 3);
+});
+
+test("summary lines between two boxes become one, without a label, with all tips", () => {
+  const busy = {
+    nodes: [{ id: "a" }, { id: "a1", parent: "a" }, { id: "a2", parent: "a" }, { id: "b" }],
+    connectors: [
+      { id: "one", from: "a1", to: "b", label: "Calls" },
+      { id: "two", from: "b", to: "a2" },
+    ],
+  };
+  const shown = buildView(busy, null).connectors;
+
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].label, undefined);
+  assert.equal(shown[0].arrow, "both");
 });
 
 test("a free end is shown on the level of the node it hangs from", () => {

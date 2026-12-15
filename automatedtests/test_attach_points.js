@@ -47,8 +47,8 @@ test("a side is dropped where only a stand-in box is shown, and when detached", 
   };
   const sided = setSide(setSide(graph, ["1"], "from", "top"), ["1"], "to", "left");
 
-  assert.equal(buildView(sided, null).connectors[0].fromSide, undefined);
-  assert.equal(buildView(sided, null).connectors[0].toSide, "left");
+  assert.equal(buildView(sided, "a").connectors[0].fromSide, "top");
+  assert.equal(buildView(sided, "a").connectors[0].toSide, undefined);
   const loose = setEnd(sided, "1", "to", { point: { x: 0, y: 0 } }, null);
   assert.equal(loose.connectors[0].toSide, undefined);
   assert.deepEqual(setSide(sided, ["1"], "from", null).connectors[0],

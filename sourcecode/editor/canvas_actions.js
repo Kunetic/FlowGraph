@@ -72,7 +72,8 @@ export class CanvasActions {
   selectAll() {
     this.#labelEditor.commit();
     const { nodes, stubs, connectors } = this.#canvas.view;
-    this.#canvas.select([...nodes, ...stubs, ...connectors].map((item) => item.id));
+    const lines = connectors.filter((line) => !line.isSummary);
+    this.#canvas.select([...nodes, ...stubs, ...lines].map((item) => item.id));
   }
 
   /** True if a node is one of several selected items. */

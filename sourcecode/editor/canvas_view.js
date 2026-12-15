@@ -5,6 +5,8 @@ import { placeNodes } from "./node_placement.js";
 import { drawGraph, markDropTarget, markSelected } from "./svg_renderer.js";
 import { buildView } from "./view_builder.js";
 
+const SUMMARIES_KEY = "flowgraph.showSummaries";
+
 export class CanvasView {
   #svg;
   #viewport;
@@ -17,6 +19,8 @@ export class CanvasView {
   // This keeps them still while you edit a level that was arranged automatically.
   #firstPlaces = new Map();
   #iconListener = () => {};
+  // Lines from inside closed boxes. Kept in the browser, as it is a view choice.
+  #showSummaries = localStorage.getItem(SUMMARIES_KEY) !== "false";
 
   /**
    * @param {SVGSVGElement} svg The drawing area.
@@ -47,6 +51,23 @@ export class CanvasView {
     return this.#selectedIcon;
   }
 
+  /** Whether lines from inside closed boxes are shown. */
+  get showSummaries() {
+    return this.#showSummaries;
+  }
+
+  /**
+   * Show or hide the lines from inside closed boxes, and remember the choice.
+   *
+   * @param {object} graph The graph to draw again.
+   * @param {boolean} isShown
+   */
+  setShowSummaries(graph, isShown) {
+    this.#showSummaries = isShown;
+    localStorage.setItem(SUMMARIES_KEY, String(isShown));
+    this.render(graph);
+  }
+
   /** The node being looked inside, or null at the top level. */
   get viewId() {
     return this.#view.path.at(-1)?.id ?? null;
@@ -55,7 +76,7 @@ export class CanvasView {
   /** Draw the level of the graph that the page address asks for. */
   render(graph) {
     const openId = new URLSearchParams(window.location.hash.slice(1)).get("open");
-    this.#view = buildView(graph, openId);
+    this.#view = buildView(graph, openId, { showSummaries: this.#showSummaries });
     this.#boxes = this.#placeBoxes(graph.layout ?? {});
 
     // The selected decoration may be gone, for example after an undo.
@@ -122,7 +143,7 @@ export class CanvasView {
 
   /** List the nodes, stubs and connectors that are completely inside a rectangle of the window. */
   findIdsInside({ left, top, right, bottom }) {
-    const shapes = this.#svg.querySelectorAll(".node rect.box, .connector path.line");
+    const shapes = this.#svg.querySelectorAll(".node rect.box, .connector[data-id] path.line");
     const isInside = (area) => area.left >= left && area.right <= right
       && area.top >= top && area.bottom <= bottom;
 

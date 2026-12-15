@@ -47,7 +47,10 @@ export class SelectionActions {
     // Empty space has a menu for the whole level.
     if (id === null) {
       this.#actions.select(null);
-      showContextMenu(x, y, () => [{ label: "Arrange nodes", run: () => this.#arrange() }]);
+      showContextMenu(x, y, () => [
+        { label: "Arrange nodes", run: () => this.#arrange() },
+        this.#makeSummaryItem(),
+      ]);
       return;
     }
 
@@ -76,6 +79,14 @@ export class SelectionActions {
     }
 
     return items;
+  }
+
+  /** A checkbox for the lines from inside closed boxes. */
+  #makeSummaryItem() {
+    const isShown = this.#canvas.showSummaries;
+    const run = () => this.#canvas.setShowSummaries(this.#store.graph, !isShown);
+
+    return { label: "Show low level connections", checked: isShown, run };
   }
 
   /** Lay out this level's nodes afresh, and put all of it on screen. */

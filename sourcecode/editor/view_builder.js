@@ -3,7 +3,10 @@
 // Lines are moved to the boxes you can see, and lines that leave the view end at a stub.
 // There is one stub per outside node: on the left if it sends anything in, else on the right.
 // A line with a free end is only shown on the level it belongs to.
+// A line whose end is inside a closed box is a summary line. Summary lines between
+// the same two boxes are shown as one line without a label, or not at all.
 
+import { hasArrow } from "./arrows.js";
 import { shortenLabel } from "./labels.js";
 
 /**
@@ -11,10 +14,11 @@ import { shortenLabel } from "./labels.js";
  *
  * @param {object} graph A graph that passed the server's checks.
  * @param {?string} openId The node to look inside, or null for the top level.
+ * @param {{showSummaries?: boolean}} [options] Whether to show summary lines.
  * @returns {{nodes: object[], stubs: object[], freeEnds: object[], connectors: object[],
- *     path: object[]}}
+ *     path: object[]}} A summary line has isSummary, and no label.
  */
-export function buildView(graph, openId) {
+export function buildView(graph, openId, { showSummaries = true } = {}) {
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
   const parentIds = new Set(graph.nodes.map((node) => node.parent));
 
@@ -30,7 +34,7 @@ export function buildView(graph, openId) {
     }))
     .map((node) => ({ ...node, icons: listIcons(nodesById.get(node.id), node.isContainer) }));
 
-  const { stubs, ...routes } = routeConnectors(graph.connectors, viewId, nodesById);
+  const { stubs, ...routes } = routeConnectors(graph.connectors, viewId, nodesById, showSummaries);
 
   // A stub that has been moved remembers where it was put.
   const places = graph.outside?.[viewId] ?? {};
@@ -51,17 +55,20 @@ function listIcons(node, isContainer) {
 }
 
 /** Choose the lines of a view, and add stubs and free ends for them. */
-function routeConnectors(connectors, viewId, nodesById) {
+function routeConnectors(connectors, viewId, nodesById, showSummaries) {
   const routed = [];
   const stubs = new Map();
   const freeEnds = [];
+  const summaries = new Map();
 
   for (const connector of connectors) {
+    const isSummary = connector.from !== undefined && connector.to !== undefined
+      && isSummaryLine(connector, viewId, nodesById);
     if (connector.from === undefined || connector.to === undefined) {
       if (findHomeId(connector, nodesById) !== viewId) {
         continue;
       }
-    } else if (isOutOfSight(connector, viewId, nodesById)) {
+    } else if (isOutOfSight(connector, viewId, nodesById) || (isSummary && !showSummaries)) {
       continue;
     }
 
@@ -75,8 +82,12 @@ function routeConnectors(connectors, viewId, nodesById) {
       }
       return findVisibleId(nodeId, viewId, nodesById) ?? addStub(stubs, side, nodeId, nodesById);
     };
-    const label = shortenLabel(connector.label ?? "");
     const ends = { from: place("from", "left"), to: place("to", "right") };
+    if (isSummary) {
+      addToSummary(summaries, connector, ends);
+      continue;
+    }
+    const label = shortenLabel(connector.label ?? "");
     const shown = { ...connector, label, ...ends };
 
     // A box that only stands for the node, such as a stub, does not have its sides.
@@ -86,7 +97,40 @@ function routeConnectors(connectors, viewId, nodesById) {
     routed.push(shown);
   }
 
-  return { connectors: routed, stubs: [...stubs.values()], freeEnds };
+  return { connectors: [...routed, ...summaries.values()], stubs: [...stubs.values()], freeEnds };
+}
+
+/** True for a line with an end inside a closed box of this view. */
+function isSummaryLine(connector, viewId, nodesById) {
+  return ["from", "to"].some((end) => {
+    const shownId = findVisibleId(connector[end], viewId, nodesById);
+    return shownId !== null && shownId !== connector[end];
+  });
+}
+
+/** Count a line into the one summary line between its two boxes, whichever way it runs. */
+function addToSummary(summaries, connector, ends) {
+  // The first line gives the summary its direction.
+  const id = JSON.stringify(["summary", ...[ends.from, ends.to].sort()]);
+  const summary = summaries.get(id) ?? { id, ...ends, isSummary: true, tips: new Set() };
+  const { from, to } = summary;
+
+  for (const end of ["from", "to"].filter((name) => hasArrow(connector, name))) {
+    summary.tips.add(ends[end]);
+  }
+  summary.arrow = findArrow(summary.tips.has(from), summary.tips.has(to));
+  summaries.set(id, summary);
+}
+
+/** The "arrow" value for a line with a tip at its start, its end, both or neither. */
+function findArrow(hasTail, hasHead) {
+  if (hasTail && hasHead) {
+    return "both";
+  }
+  if (hasTail) {
+    return "tail";
+  }
+  return hasHead ? undefined : "none";
 }
 
 /** The level a line with a free end is shown on. Null is the top level. */

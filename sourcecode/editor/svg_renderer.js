@@ -172,19 +172,26 @@ function createIcon({ kind, index, x, y }) {
 
 /** Make a line in two parts: what goes behind the nodes, and what goes on top. */
 function createConnector({ connector, path, start, end, labelX, labelY }) {
-  const attributes = { class: "connector", "data-id": connector.id };
-  const behind = createElement("g", attributes);
-  const top = createElement("g", attributes);
   const line = createElement("path", { d: path, class: "line" });
-  // A wide invisible copy of the line makes it easier to click.
-  const clickArea = createElement("path", { d: path, class: "hit" });
-
   if (hasArrow(connector, "to")) {
     line.setAttribute("marker-end", "url(#arrow)");
   }
   if (hasArrow(connector, "from")) {
     line.setAttribute("marker-start", "url(#arrow)");
   }
+
+  // A summary line cannot be selected or changed, so it has no ID, label or handles.
+  if (connector.isSummary) {
+    const summary = createElement("g", { class: "connector summary" });
+    summary.append(line);
+    return { line: summary, top: createElement("g", {}) };
+  }
+
+  const attributes = { class: "connector", "data-id": connector.id };
+  const behind = createElement("g", attributes);
+  const top = createElement("g", attributes);
+  // A wide invisible copy of the line makes it easier to click.
+  const clickArea = createElement("path", { d: path, class: "hit" });
 
   behind.append(clickArea, line);
   top.append(createLabel(connector.label ?? "", labelX, labelY - LABEL_LIFT));

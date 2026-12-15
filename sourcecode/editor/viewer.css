@@ -442,6 +442,12 @@ body {
   cursor: pointer;
 }
 
+/* A line that stands for lines inside a closed box. It is shown but cannot be clicked. */
+.connector.summary {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 /* A white edge around the text keeps it readable on top of lines. */
 .connector text {
   font-size: 12px;
