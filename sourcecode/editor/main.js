@@ -8,6 +8,7 @@ import { DetailPanel } from "./detail_panel.js";
 import { DragActions } from "./drag_actions.js";
 import { FileActions } from "./file_actions.js";
 import { FileMenu } from "./file_menu.js";
+import { copyFileFormat } from "./format_copy.js";
 import { fetchGraph, saveGraph } from "./graph_client.js";
 import { GraphStore } from "./graph_store.js";
 import { LabelEditor } from "./label_editor.js";
@@ -75,6 +76,7 @@ function createParts(report) {
     save: () => files.save(),
     saveAs: () => files.saveAs(),
     rename: () => files.rename(),
+    copyFormat: () => copyFileFormat(topBar),
     openRecent: (path) => files.openRecent(path),
   }, () => recentItems.refresh());
 
