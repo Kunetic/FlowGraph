@@ -21,7 +21,7 @@ export class TopBar {
     this.#showName();
   }
 
-  /** Mark the file name and the browser tab when there is something to save. */
+  /** Mark the file name when there is something to save. */
   setUnsaved(hasUnsavedChanges) {
     this.#hasUnsavedChanges = hasUnsavedChanges;
     this.#showName();
@@ -37,6 +37,5 @@ export class TopBar {
     const title = `${this.#hasUnsavedChanges ? "● " : ""}${this.#name}`;
 
     this.#elements.fileName.textContent = title;
-    document.title = `${title} - FlowGraph`;
   }
 }
