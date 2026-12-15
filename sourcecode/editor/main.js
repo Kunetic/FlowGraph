@@ -69,9 +69,10 @@ function createParts(report) {
     unsavedDot: element("unsaved-dot"),
     status: element("status"),
   });
-  const files = new FileActions(store, topBar, labelEditor);
+  const files = new FileActions(store, topBar, labelEditor, report.isTemporary);
   const recentItems = new RecentMenuItems(element("menu"));
   new FileMenu(element("menu-button"), element("menu"), {
+    newFile: () => files.newFile(),
     open: () => files.open(),
     save: () => files.save(),
     saveAs: () => files.saveAs(),

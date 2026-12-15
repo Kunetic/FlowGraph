@@ -1,4 +1,4 @@
-"""Tests for "Save as", "Rename", "Open" and the recent files."""
+"""Tests for "New", "Save as", "Rename", "Open" and the recent files."""
 
 import shutil
 import tempfile
@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from sourcecode.server.graph_document import GraphDocument
-from sourcecode.server.graph_file import load_graph
+from sourcecode.server.graph_file import BLANK_GRAPH, load_graph
 from sourcecode.server.recent_files import RecentFiles
 from sourcecode.server.system_dialogs import DialogError
 
@@ -131,6 +131,31 @@ class GraphDocumentTest(unittest.TestCase):
         # "copy.json" was renamed away, so it is gone. The original is still there.
         self.assertEqual([path.name for path in recent.list_files()],
                          ["renamed.json", "graph.json"])
+
+    def test_new_is_empty_temporary_and_not_recent(self) -> None:
+        """New opens an empty graph in a temporary folder, left off the recent list."""
+
+        recent = self.start_with_recent_files()
+
+        self.assertEqual(self.document.new()["status"], "opened")
+        self.addCleanup(shutil.rmtree, self.document.path.parent, True)
+
+        self.assertEqual(load_graph(self.document.path), BLANK_GRAPH)
+        self.assertTrue(self.document.build_report()["isTemporary"])
+        self.assertEqual([path.name for path in recent.list_files()], ["graph.json"])
+
+    def test_saving_new_graph_removes_temporary_folder(self) -> None:
+        """After Save as the new graph is an ordinary file, and the temporary one is gone."""
+
+        self.document.new()
+        temporary = self.document.path.parent
+        self.addCleanup(shutil.rmtree, temporary, True)
+
+        result = self.document.save_as(BLANK_GRAPH, lambda current: self.folder / "saved")
+
+        self.assertEqual(result["status"], "saved")
+        self.assertFalse(self.document.build_report()["isTemporary"])
+        self.assertFalse(temporary.exists())
 
     def test_missing_dialog_is_reported(self) -> None:
         """A system without a dialog program gets an explanation."""

@@ -118,6 +118,19 @@ class WebServerTest(unittest.TestCase):
 
         self.assertEqual(self.post("/api/graph/open-recent", '{"path": "/etc/passwd"}')[0], 422)
 
+    def test_new_gives_empty_temporary_graph(self) -> None:
+        """After New the editor is given an empty graph marked as temporary."""
+
+        # The temporary folder goes inside the test folder, which is cleaned up.
+        temporary = self.folder / "new"
+        temporary.mkdir()
+        with mock.patch("tempfile.mkdtemp", return_value=str(temporary)):
+            self.assertEqual(self.post("/api/graph/new", "{}")[0], 200)
+
+        report = json.loads(self.request("/api/graph")[2])
+        self.assertEqual(report["graph"]["nodes"], [])
+        self.assertTrue(report["isTemporary"])
+
     def test_other_websites_cannot_open_dialogs(self) -> None:
         """A request a foreign page could send without permission is refused."""
 

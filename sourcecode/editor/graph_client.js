@@ -1,6 +1,7 @@
 // Talks to the local server.
 
 const GRAPH_ADDRESS = "/api/graph";
+const NEW_ADDRESS = "/api/graph/new";
 const OPEN_ADDRESS = "/api/graph/open";
 const SAVE_AS_ADDRESS = "/api/graph/save-as";
 const RENAME_ADDRESS = "/api/graph/rename";
@@ -45,6 +46,16 @@ export async function saveGraph(graph, fingerprint) {
  */
 export async function saveGraphAs(graph) {
   return sendRequest(SAVE_AS_ADDRESS, "POST", { graph });
+}
+
+/**
+ * Switch to an empty graph in a temporary file.
+ *
+ * @returns {Promise<{status: string, errors: string[], name: ?string}>}
+ *     Status is "opened", "busy" or "invalid".
+ */
+export async function newGraphFile() {
+  return sendRequest(NEW_ADDRESS, "POST", {});
 }
 
 /**

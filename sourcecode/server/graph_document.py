@@ -1,15 +1,18 @@
 """The graph file that is open in the editor.
 
 This is the only place that knows which file that is.
-"Open", "Save as" and "Rename" change it, and later saves then go to the new file.
-Every file that becomes the open one is also noted in the recent files.
+"New", "Open", "Save as" and "Rename" change it, and later saves then go to the new file.
+Every file that becomes the open one is also noted in the recent files, except a new graph.
+A new graph lives in a temporary folder, which is deleted once another file is open.
 """
 
+import shutil
+import tempfile
 import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from sourcecode.server.graph_file import read_fingerprint, save_graph
+from sourcecode.server.graph_file import BLANK_GRAPH, read_fingerprint, save_graph
 from sourcecode.server.graph_report import build_graph_report
 from sourcecode.server.graph_save import save_edited_graph
 from sourcecode.server.graph_validation import find_graph_errors
@@ -17,6 +20,7 @@ from sourcecode.server.recent_files import RecentFiles
 from sourcecode.server.system_dialogs import DialogError
 
 SUFFIX = ".json"
+NEW_NAME = "untitled.json"
 
 # Windows does not allow these in file names, so no system gets to use them.
 FORBIDDEN_CHARACTERS = '<>:"/\\|?*'
@@ -30,6 +34,7 @@ class GraphDocument:
 
         self._recent_files = recent_files
         self._dialog_lock = threading.Lock()
+        self._is_temporary = False
         self._set_path(path)
 
     @property
@@ -41,7 +46,8 @@ class GraphDocument:
     def build_report(self) -> dict:
         """Give the editor the graph, or its problems, and the file name."""
 
-        return {**build_graph_report(self._path), "name": self._path.name}
+        return {**build_graph_report(self._path), "name": self._path.name,
+                "isTemporary": self._is_temporary}
 
     def list_recent(self) -> list[dict]:
         """List the recent files other than the open one."""
@@ -56,6 +62,11 @@ class GraphDocument:
         """Save an edited graph to the open file."""
 
         return save_edited_graph(self._path, graph, fingerprint)
+
+    def new(self) -> dict:
+        """Continue with an empty graph in a temporary file."""
+
+        return self._run_exclusively(self._create_new)
 
     def save_as(self, graph: object, ask_path: Callable[[Path], Path | None]) -> dict:
         """Ask where to save the graph, save it there and continue with that file."""
@@ -97,7 +108,7 @@ class GraphDocument:
     def _save_to_chosen(self, graph: dict, ask_path: Callable) -> dict:
         """Write the graph to the file the user picks."""
 
-        chosen = ask_path(self._path)
+        chosen = ask_path(self._dialog_start())
         if chosen is None:
             return _result("cancelled")
 
@@ -114,7 +125,7 @@ class GraphDocument:
     def _open_chosen(self, ask_path: Callable) -> dict:
         """Switch to the file the user picks, if it is a proper graph."""
 
-        chosen = ask_path(self._path)
+        chosen = ask_path(self._dialog_start())
         if chosen is None:
             return _result("cancelled")
 
@@ -140,11 +151,32 @@ class GraphDocument:
 
         return _result("opened", name=chosen.name)
 
-    def _set_path(self, path: Path) -> None:
-        """Make this the open file, and remember it as a recent one."""
+    def _create_new(self) -> dict:
+        """Write an empty graph to a temporary folder and switch to it."""
 
-        self._path = path.resolve()
-        if self._recent_files is not None:
+        path = Path(tempfile.mkdtemp(prefix="flowgraph-")) / NEW_NAME
+        save_graph(BLANK_GRAPH, path)
+        self._set_path(path, is_temporary=True)
+
+        return _result("opened", name=path.name)
+
+    def _dialog_start(self) -> Path:
+        """Where the file dialogs start: next to the open file, or home for a new graph."""
+
+        return Path.home() / NEW_NAME if self._is_temporary else self._path
+
+    def _set_path(self, path: Path, is_temporary: bool = False) -> None:
+        """Make this the open file, and remember it as a recent one unless it is temporary."""
+
+        path = path.resolve()
+
+        # A new graph that was left behind is not needed anymore, unless it was saved next to it.
+        if self._is_temporary and self._path.parent not in path.parents:
+            shutil.rmtree(self._path.parent, ignore_errors=True)
+
+        self._path = path
+        self._is_temporary = is_temporary
+        if self._recent_files is not None and not is_temporary:
             self._recent_files.add(self._path)
 
     def _rename_to_chosen(self, ask_name: Callable) -> dict:

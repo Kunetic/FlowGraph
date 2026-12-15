@@ -454,6 +454,11 @@ marker path {
   fill: #334e68;
 }
 
+.popup-menu .menu-divider {
+  margin: 4px 0;
+  border-top: 1px solid #cbd2d9;
+}
+
 .popup-menu .menu-heading {
   margin-top: 4px;
   padding: 6px 16px 2px;

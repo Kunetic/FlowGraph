@@ -12,10 +12,12 @@
   <header id="top-bar" hidden>
     <button id="menu-button" type="button" aria-label="File menu" aria-expanded="false">☰</button>
     <ul id="menu" class="popup-menu" hidden>
+      <li><button type="button" data-action="newFile">New</button></li>
       <li><button type="button" data-action="open">Open…</button></li>
       <li><button type="button" data-action="save">Save <kbd>Ctrl+S</kbd></button></li>
       <li><button type="button" data-action="saveAs">Save as…</button></li>
       <li><button type="button" data-action="rename">Rename…</button></li>
+      <li class="menu-divider" role="separator"></li>
       <li><button type="button" data-action="copyFormat">Copy graph file format</button></li>
     </ul>
     <span id="file-name"></span>

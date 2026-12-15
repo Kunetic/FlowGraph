@@ -1,21 +1,32 @@
-// What the file menu does: Open, Open recent, Save, Save as and Rename.
+// What the file menu does: New, Open, Open recent, Save, Save as and Rename.
+// A new graph has no place of its own yet, so Save and Rename ask where to save it.
 
-import { openGraphFile, openRecentFile, renameGraphFile, saveGraphAs } from "./graph_client.js";
+import {
+  newGraphFile, openGraphFile, openRecentFile, renameGraphFile, saveGraphAs,
+} from "./graph_client.js";
 
 export class FileActions {
   #store;
   #topBar;
   #labelEditor;
+  #isTemporary;
 
   /**
    * @param {import("./graph_store.js").GraphStore} store
    * @param {import("./top_bar.js").TopBar} topBar
    * @param {import("./label_editor.js").LabelEditor} labelEditor
+   * @param {boolean} isTemporary Whether the open file is a new graph in a temporary folder.
    */
-  constructor(store, topBar, labelEditor) {
+  constructor(store, topBar, labelEditor, isTemporary) {
     this.#store = store;
     this.#topBar = topBar;
     this.#labelEditor = labelEditor;
+    this.#isTemporary = isTemporary;
+  }
+
+  /** Switch to an empty graph. */
+  async newFile() {
+    await this.#switchFile(newGraphFile);
   }
 
   /** Switch to a file picked in the system's dialog. */
@@ -53,16 +64,30 @@ export class FileActions {
 
   /** Write the graph to the open file. */
   async save() {
+    if (this.#isTemporary) {
+      await this.saveAs();
+      return;
+    }
     await this.#run("Not saved", () => this.#store.save());
   }
 
   /** Write the graph to a file picked in the system's dialog. */
   async saveAs() {
-    await this.#run("Not saved", () => this.#store.saveAs(saveGraphAs));
+    await this.#run("Not saved", async () => {
+      const result = await this.#store.saveAs(saveGraphAs);
+      if (result?.status === "saved") {
+        this.#isTemporary = false;
+      }
+      return result;
+    });
   }
 
   /** Give the open file another name. */
   async rename() {
+    if (this.#isTemporary) {
+      await this.saveAs();
+      return;
+    }
     await this.#run("Not renamed", renameGraphFile);
   }
 

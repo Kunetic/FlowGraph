@@ -9,6 +9,8 @@ import hashlib
 import json
 from pathlib import Path
 
+BLANK_GRAPH = {"version": 1, "nodes": [], "connectors": []}
+
 
 def load_graph(path: Path) -> dict:
     """Read a graph file, so the rest of the program can work with it."""

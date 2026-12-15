@@ -7,9 +7,7 @@ is an editor already running, and does the graph file exist yet?
 import socket
 from pathlib import Path
 
-from sourcecode.server.graph_file import save_graph
-
-BLANK_GRAPH = {"version": 1, "nodes": [], "connectors": []}
+from sourcecode.server.graph_file import BLANK_GRAPH, save_graph
 CONNECT_TIMEOUT_SECONDS = 1
 
 

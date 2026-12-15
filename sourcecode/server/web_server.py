@@ -15,6 +15,7 @@ from sourcecode.server.recent_files import RecentFiles
 from sourcecode.server.system_dialogs import ask_new_name, ask_open_path, ask_save_path
 
 GRAPH_ADDRESS = "/api/graph"
+NEW_ADDRESS = "/api/graph/new"
 OPEN_ADDRESS = "/api/graph/open"
 SAVE_AS_ADDRESS = "/api/graph/save-as"
 RENAME_ADDRESS = "/api/graph/rename"
@@ -80,7 +81,7 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
         self._send_result(self.document.save(upload["graph"], upload["fingerprint"]))
 
     def do_POST(self) -> None:
-        """Run "Open", "Save as" or "Rename", or open a recent file."""
+        """Run "New", "Open", "Save as" or "Rename", or open a recent file."""
 
         # Other websites cannot send this type without permission, which we never give.
         if self.headers.get("Content-Type") != "application/json":
@@ -90,6 +91,8 @@ class GraphRequestHandler(SimpleHTTPRequestHandler):
         upload = self._read_upload()
         if upload is None:
             self.send_error(HTTPStatus.BAD_REQUEST)
+        elif self.path == NEW_ADDRESS:
+            self._send_result(self.document.new())
         elif self.path == SAVE_AS_ADDRESS:
             self._send_result(self.document.save_as(upload.get("graph"), ask_save_path))
         elif self.path == OPEN_ADDRESS:
