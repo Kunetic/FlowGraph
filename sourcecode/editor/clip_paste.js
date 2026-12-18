@@ -45,8 +45,9 @@ export function findClipCenter(clip) {
  * @param {object} graph The graph before the change.
  * @param {object} clip From makeClip() or parseClip().
  * @param {{source: string, level: ?string, offset: {x: number, y: number},
- *     viewPositions: Map<string, {x: number, y: number}>}} where The open file's name, the
- *     level to paste on, how far to move the clip and where the view's nodes are.
+ *     viewPositions: Map<string, {x: number, y: number}>, outsideIds?: string[]}} where
+ *     The open file's name, the level to paste on, how far to move the clip, where the view's
+ *     nodes are, and the outside nodes that already have a stub on that level.
  * @returns {{graph: object, ids: string[]}} The changed graph, and what to select.
  */
 export function pasteClip(graph, clip, where) {
@@ -58,12 +59,16 @@ export function pasteClip(graph, clip, where) {
   pasteNodes(added, clip, where);
   const linkedIds = pasteLinks(added, clip, where);
 
-  // A line may stay attached to a node that was not copied, if it is right here or linked.
-  const isHere = (id) => clip.source === where.source && (linkedIds.has(id) || graph.nodes.some(
+  // A line may stay attached to a node that was not copied, if it is right here,
+  // or outside with a stub here: linked by the clip or shown already.
+  const isSameFile = clip.source === where.source;
+  const isOutside = (id) => isSameFile
+    && (linkedIds.has(id) || (where.outsideIds ?? []).includes(id));
+  const isHere = (id) => isOutside(id) || (isSameFile && graph.nodes.some(
     (node) => node.id === id && (node.parent ?? null) === where.level,
   ));
   for (const line of clip.connectors) {
-    pasteLine(added, clip, line, { ...where, isHere });
+    pasteLine(added, clip, line, { ...where, isHere, isOutside });
   }
 
   return { graph: added.graph, ids: added.ids };
@@ -127,7 +132,7 @@ function pasteLine(added, clip, line, where) {
   const attachedTo = clip.nodes.find((node) => node.id === (line.from ?? line.to));
   const home = line.parent ?? attachedTo?.parent;
   const isInside = added.newIds.has(home);
-  const copy = attachEnds({ ...line, id }, added.newIds, where.isHere);
+  const copy = attachEnds({ ...line, id }, added.newIds, where);
   const freeEnds = ENDS.filter((end) => copy[end] === undefined);
 
   // Free ends need their points, and the line needs to say which level it is on.
@@ -144,11 +149,16 @@ function pasteLine(added, clip, line, where) {
 }
 
 /** Attach each end to the copied node, or to the original if it is here. Else leave it free. */
-function attachEnds(line, newIds, isHere) {
+function attachEnds(line, newIds, { isHere, isOutside }) {
   const { parent, from, to, ...copy } = line;
+  const found = (oldId) => newIds.get(oldId) ?? (isHere(oldId) ? oldId : undefined);
 
-  for (const [end, oldId] of [["from", from], ["to", to]]) {
-    const nodeId = newIds.get(oldId) ?? (isHere(oldId) ? oldId : undefined);
+  // A line between two stubs would not be on this level, so its head end comes loose.
+  const isBetweenStubs = [from, to].every((oldId) => !newIds.has(oldId) && isOutside(oldId));
+  const nodeIds = { from: found(from), to: isBetweenStubs ? undefined : found(to) };
+
+  for (const end of ENDS) {
+    const nodeId = nodeIds[end];
     if (nodeId !== undefined) {
       copy[end] = nodeId;
     } else {

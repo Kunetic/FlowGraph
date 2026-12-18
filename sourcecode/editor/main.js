@@ -142,7 +142,7 @@ function connectPalette({ actions, labelEditor, details }) {
   element("palette").hidden = false;
   watchPalette(element("palette"), element("canvas"), {
     onStart: () => labelEditor.commit(),
-    onMove: (x, y) => actions.previewDrop(x, y),
+    onMove: (kind, x, y) => actions.previewDrop(kind, x, y),
     onEnd: () => actions.endDropPreview(),
     onDrop: (kind, x, y) => {
       if (kind !== "text") {

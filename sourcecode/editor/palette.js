@@ -10,7 +10,8 @@ const DEFAULT_POSITION = { x: 12, y: 60 };
  *
  * @param {HTMLElement} panel The palette. Items name their kind in data-kind.
  * @param {Element} canvas Where items can be dropped.
- * @param {{onStart: () => void, onMove: (x: number, y: number) => void, onEnd: () => void,
+ * @param {{onStart: () => void, onMove: (kind: string, x: number, y: number) => void,
+ *     onEnd: () => void,
  *     onDrop: (kind: string, x: number, y: number) => void}} actions
  */
 export function watchPalette(panel, canvas, actions) {
@@ -40,7 +41,7 @@ function dragItem(start, item, canvas, { onMove, onEnd, onDrop }) {
 
   const move = (event) => {
     follow(event);
-    onMove(event.clientX, event.clientY);
+    onMove(item.dataset.kind, event.clientX, event.clientY);
   };
 
   followMouse(move, (event) => {

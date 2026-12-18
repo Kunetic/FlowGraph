@@ -140,3 +140,29 @@ test("in another file the link is left out, and its line end is free", () => {
   assert.equal(result.graph.outside, undefined);
   assert.equal(lineOf(result, "c1").to, undefined);
 });
+
+// Only the line to b, as Ctrl+D copies it.
+const lineClip = parseClip(JSON.stringify(
+  makeClip(linkGraph, new Set(["toB"]), { ...linkShown, links: [] }),
+));
+
+test("a line stays attached to an outside node whose stub is shown where it is pasted", () => {
+  const result = pasteClip(linkGraph, lineClip, { ...where, level: "a", outsideIds: ["b"] });
+
+  assert.deepEqual(lineOf(result, "c1"), { id: "c1", from: "in", to: "b" });
+});
+
+test("without a stub where it is pasted, the line end to an outside node is free", () => {
+  const result = pasteClip(linkGraph, lineClip, { ...where, level: "a" });
+
+  assert.equal(lineOf(result, "c1").from, "in");
+  assert.equal(lineOf(result, "c1").to, undefined);
+});
+
+test("a pasted line between two stubs keeps only its tail attached", () => {
+  const result = pasteClip(linkGraph, lineClip, { ...where, level: "c", outsideIds: ["in", "b"] });
+
+  assert.equal(lineOf(result, "c1").from, "in");
+  assert.equal(lineOf(result, "c1").to, undefined);
+  assert.equal(lineOf(result, "c1").parent, "c");
+});

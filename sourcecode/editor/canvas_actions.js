@@ -87,9 +87,12 @@ export class CanvasActions {
     this.#store.apply(setLabel(this.#store.graph, id, label));
   }
 
-  /** Light up the node that a palette item is held over. */
-  previewDrop(clientX, clientY) {
-    const target = this.#canvas.findNodeAt(this.#viewport.toDrawing(clientX, clientY));
+  /** Light up the node that a palette item is held over. A line can also start at a stub. */
+  previewDrop(kind, clientX, clientY) {
+    const point = this.#viewport.toDrawing(clientX, clientY);
+    const target = kind === "line"
+      ? this.#canvas.findBoxAt(point)
+      : this.#canvas.findNodeAt(point);
     this.#canvas.markDropTarget(target?.id ?? null);
   }
 

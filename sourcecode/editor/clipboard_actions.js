@@ -187,6 +187,7 @@ export class ClipboardActions {
       level: this.#canvas.viewId,
       offset,
       viewPositions: this.#canvas.findNodePositions(),
+      outsideIds: this.#canvas.view.stubs.map((stub) => stub.nodeId),
     });
 
     this.#store.apply(pasted.graph);

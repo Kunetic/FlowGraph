@@ -1,6 +1,7 @@
 // The floating panel for the selected lines: which ends have an arrow tip,
 // and which side of a node each end attaches to.
 // It opens from the right click menu, and closes with its close button or a click outside it.
+// Clicking another line keeps it open for that line.
 
 import { hasArrow } from "./arrows.js";
 import { makeMovable } from "./floating_panel.js";
@@ -41,10 +42,12 @@ export class ArrowPanel {
     }
 
     // A press anywhere else, such as on the drawing, puts it away.
+    // A press on a line or a line end keeps it open, to show that line instead.
     this.#outsideListener?.abort();
     this.#outsideListener = new AbortController();
     window.addEventListener("pointerdown", (event) => {
-      if (!this.#panel.contains(event.target)) {
+      const isOnLine = (event.target.closest?.(".connector[data-id], .handle") ?? null) !== null;
+      if (!this.#panel.contains(event.target) && !isOnLine) {
         this.close();
       }
     }, { signal: this.#outsideListener.signal, capture: true });
