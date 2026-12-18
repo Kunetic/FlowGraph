@@ -1,4 +1,4 @@
-// Tests for the helping keys of the text editor, short labels and resizing with icons.
+// Tests for the helping keys of the text editor, short labels and resizing.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -42,9 +42,10 @@ test("a node label gets a short plain name for the path and outside boxes", () =
   assert.equal([...nameShortly("word ".repeat(20))].length, LABEL_LIMIT);
 });
 
-test("a narrowed box grows to keep its icons", () => {
-  const box = { x: 0, y: 0, width: 160, height: 118, minWidth: 66, minHeight: 118,
-    icons: [{}, {}, {}, {}] };
+test("a box cannot be resized below its minimum size", () => {
+  const box = { x: 0, y: 0, width: 160, height: 80, minWidth: 98, minHeight: 47 };
 
-  assert.deepEqual(resizeBox(box, "e", -94, 0), { x: 0, y: 0, width: 66, height: 202 });
+  assert.deepEqual(resizeBox(box, "e", -94, 0), { x: 0, y: 0, width: 98, height: 80 });
+  assert.deepEqual(resizeBox(box, "s", 0, -60), { x: 0, y: 0, width: 160, height: 47 });
+  assert.deepEqual(resizeBox(box, "nw", 100, 100), { x: 62, y: 33, width: 98, height: 47 });
 });

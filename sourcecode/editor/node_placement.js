@@ -1,6 +1,6 @@
 // Works out where every box of a view goes and how big it is.
 // A box grows with its label up to a set width. A longer label wraps and makes the box taller.
-// A node with decorations is taller, to make room for their icons.
+// A node with decorations keeps room for the half of their icons that is inside it.
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
 // If no node has one, they are all arranged along their lines, outside nodes included.
@@ -8,7 +8,7 @@
 // The free end of a line is a box without size.
 
 import { layoutNodes } from "./auto_layout.js";
-import { findIconHeight, TITLE_HEIGHT, TITLE_SPACING } from "./icon_layout.js";
+import { findIconRowWidth, ICON_INSIDE } from "./icon_layout.js";
 
 const BOX_WIDTH = 120;
 // A box grows no wider than this for its label.
@@ -16,6 +16,8 @@ const MAX_BOX_WIDTH = 300;
 const BOX_HEIGHT = 48;
 const MINIMUM_WIDTH = 48;
 const MINIMUM_HEIGHT = 32;
+// Extra room above and below a label, unless the box is made lower.
+const LABEL_SPACING = 6;
 // Room between a label and the edges of its box, sideways and above and below.
 export const LABEL_PADDING = { x: 16, y: 5 };
 const PADDING = 16;
@@ -32,8 +34,8 @@ const FREE_LINE_LENGTH = 100;
  * @param {(text: string, maxWidth: number) => {width: number, height: number}} measureLabel
  *     Gives the room a label takes when it may be at most maxWidth wide, in pixels.
  * @returns {Map<string, {id: string, x: number, y: number, width: number, height: number,
- *     titleHeight: number, label: string, isContainer?: boolean, side?: string,
- *     isFree?: boolean}>} A box per ID, in pixels. The title takes the top titleHeight.
+ *     label: string, isContainer?: boolean, side?: string, isFree?: boolean}>}
+ *     A box per ID, in pixels.
  */
 export function placeNodes(view, layout, measureLabel) {
   const isArranged = !view.nodes.some((node) => Object.hasOwn(layout, node.id));
@@ -139,22 +141,20 @@ function sizeBox(item, { x, y }, saved = {}, measureLabel) {
   // Without a saved width, the box fits the label on as few lines as the widest box allows.
   const sides = 2 * LABEL_PADDING.x;
   const labelWidth = measureLabel(item.label, MAX_BOX_WIDTH - sides).width + sides;
-  const minWidth = Math.max(MINIMUM_WIDTH, Math.min(labelWidth, BOX_WIDTH));
-  const width = Math.max(minWidth, saved.width ?? Math.max(BOX_WIDTH, labelWidth));
-
-  // The title is as tall as the label is at this width.
-  const labelHeight = measureLabel(item.label, width - sides).height;
-  const titleHeight = Math.max(TITLE_HEIGHT, labelHeight + 2 * LABEL_PADDING.y);
-
   const count = item.icons?.length ?? 0;
-  const minHeight = count > 0
-    ? findIconHeight(count, width, titleHeight)
-    : Math.max(MINIMUM_HEIGHT, titleHeight);
-  // Unless made lower, a box leaves some room around its label.
-  const usualHeight = count > 0
-    ? minHeight + TITLE_SPACING
-    : Math.max(BOX_HEIGHT, minHeight + 2 * TITLE_SPACING);
+  // It is never narrower than its row of icons.
+  const iconWidth = findIconRowWidth(count);
+  const minWidth = Math.max(MINIMUM_WIDTH, Math.min(labelWidth, BOX_WIDTH), iconWidth);
+  // Unless made narrower, the icons keep to the right half, clear of lines in the middle.
+  const usualWidth = Math.max(BOX_WIDTH, labelWidth, 2 * iconWidth);
+  const width = Math.max(minWidth, saved.width ?? usualWidth);
+
+  // The label sits above the part of the icons that is inside the box.
+  const labelHeight = measureLabel(item.label, width - sides).height;
+  const iconRoom = count > 0 ? ICON_INSIDE : 0;
+  const minHeight = Math.max(MINIMUM_HEIGHT, labelHeight + 2 * LABEL_PADDING.y + iconRoom);
+  const usualHeight = Math.max(BOX_HEIGHT, minHeight + 2 * LABEL_SPACING);
   const height = Math.max(minHeight, saved.height ?? usualHeight);
 
-  return { ...item, x, y, width, height, titleHeight, minWidth, minHeight };
+  return { ...item, x, y, width, height, minWidth, minHeight };
 }

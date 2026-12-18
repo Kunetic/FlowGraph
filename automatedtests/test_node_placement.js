@@ -47,9 +47,24 @@ test("a box made narrow keeps its width and grows down to fit the wrapped label"
   assert.equal(box.height, 4 * LINE + 10);
 });
 
-test("a title of several lines pushes the icons down", () => {
+test("a box with icons keeps room under its label for their inner half", () => {
   const box = placeOne("x".repeat(120), {}, [{ kind: "text", index: 0 }]);
 
-  assert.equal(box.titleHeight, 4 * LINE + 10);
-  assert.equal(box.minHeight, box.titleHeight + 42 + 6);
+  assert.equal(box.minHeight, 4 * LINE + 10 + 18);
+});
+
+test("a box is never narrower than its row of icons", () => {
+  const icons = [0, 1, 2, 3, 4].map((index) => ({ kind: "text", index }));
+  const box = placeOne("Short", { width: 100 }, icons);
+
+  // Five icons of 36 with 6 between them, and 10 at each end.
+  assert.equal(box.minWidth, 224);
+  assert.equal(box.width, 224);
+});
+
+test("a box without a saved width keeps its icons in the right half", () => {
+  const icons = [0, 1, 2].map((index) => ({ kind: "text", index }));
+  const box = placeOne("Short", {}, icons);
+
+  assert.equal(box.width, 2 * 140);
 });

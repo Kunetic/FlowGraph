@@ -1,51 +1,34 @@
-// Places the small square icons of a node's decorations in rows under its title.
+// Places the small square icons of a node's decorations on the box's lower edge.
+// They form one row at the right end, half inside the box and half below it.
 
 export const ICON_SIZE = 36;
-// The title is at least this high. A label of several lines makes it higher.
-export const TITLE_HEIGHT = 28;
-// Extra room under the title, when the box is tall enough for it.
-export const TITLE_SPACING = 6;
+// The part of an icon that is inside the box. The label stays above it.
+export const ICON_INSIDE = ICON_SIZE / 2;
 
 const GAP = 6;
 const STEP = ICON_SIZE + GAP;
+// Room between the last icon and the box's right end.
+const RIGHT_INSET = 10;
 
 /**
- * The height a node needs for its title and icons.
+ * The width a box needs to hold its row of icons.
  *
  * @param {number} count How many icons.
- * @param {number} width The node's width.
- * @param {number} [titleHeight] How high the title is.
- * @returns {number}
+ * @returns {number} In pixels. 0 without icons.
  */
-export function findIconHeight(count, width, titleHeight = TITLE_HEIGHT) {
-  const rows = Math.ceil(count / countPerRow(width));
-
-  return titleHeight + rows * STEP + GAP;
+export function findIconRowWidth(count) {
+  return count === 0 ? 0 : count * STEP - GAP + 2 * RIGHT_INSET;
 }
 
 /**
- * Choose where each icon of a box goes. Every row is centered.
- * The extra room under the title is given up when the box is made lower.
+ * Choose where each icon of a box goes: in a row on the lower edge, ending near the right end.
  *
- * @param {{x: number, y: number, width: number, height: number, icons: object[],
- *     titleHeight?: number}} box
+ * @param {{x: number, y: number, width: number, height: number, icons: object[]}} box
  * @returns {{kind: string, index?: number, x: number, y: number}[]} Top left corners.
  */
-export function placeIcons({ x, y, width, height, icons, titleHeight = TITLE_HEIGHT }) {
-  const perRow = countPerRow(width);
-  const spare = height - findIconHeight(icons.length, width, titleHeight);
-  const top = y + titleHeight + Math.max(0, Math.min(TITLE_SPACING, spare));
+export function placeIcons({ x, y, width, height, icons }) {
+  const left = x + width - RIGHT_INSET - (icons.length * STEP - GAP);
+  const top = y + height - ICON_SIZE / 2;
 
-  return icons.map((icon, number) => {
-    const row = Math.floor(number / perRow);
-    const inRow = Math.min(perRow, icons.length - row * perRow);
-    const left = x + (width - (inRow * STEP - GAP)) / 2;
-
-    return { ...icon, x: left + (number % perRow) * STEP, y: top + row * STEP };
-  });
-}
-
-/** How many icons fit side by side. */
-function countPerRow(width) {
-  return Math.max(1, Math.floor((width - GAP) / STEP));
+  return icons.map((icon, number) => ({ ...icon, x: left + number * STEP, y: top }));
 }

@@ -2,7 +2,7 @@
 
 import { hasArrow } from "./arrows.js";
 import { ARROW_LENGTH, shapeConnectors } from "./connector_shapes.js";
-import { ICON_SIZE, placeIcons } from "./icon_layout.js";
+import { ICON_INSIDE, ICON_SIZE, placeIcons } from "./icon_layout.js";
 import { showMarkdown } from "./markdown_view.js";
 import { LABEL_PADDING } from "./node_placement.js";
 
@@ -107,10 +107,10 @@ function createNode(box) {
   }
 
   group.setAttribute("data-id", box.id);
-  // With icons, the title moves to the top.
-  const titleHeight = box.icons.length > 0 ? box.titleHeight : box.height;
-  const title = { ...box, height: titleHeight };
-  group.append(createNodeLabel(box.label, title), ...createResizeZones(box));
+  // The label stays above the part of the icons that is inside the box.
+  const iconRoom = box.icons.length > 0 ? ICON_INSIDE : 0;
+  const labelArea = { ...box, height: box.height - iconRoom };
+  group.append(createNodeLabel(box.label, labelArea), ...createResizeZones(box));
   // Icons come last, so they win where they overlap the resize strips.
   group.append(...placeIcons(box).map(createIcon));
 
@@ -141,7 +141,7 @@ function createResizeZones({ x, y, width, height }) {
 }
 
 /**
- * Make a node's label as formatted text, centered in its title area.
+ * Make a node's label as formatted text, centered in its area.
  * An empty one still has a spot to double-click.
  */
 function createNodeLabel(content, { x, y, width, height }) {

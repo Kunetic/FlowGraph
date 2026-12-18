@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { addTextBox, removeAttachment, setText } from "../sourcecode/editor/decorations.js";
-import { findIconHeight, placeIcons } from "../sourcecode/editor/icon_layout.js";
+import { findIconRowWidth, placeIcons } from "../sourcecode/editor/icon_layout.js";
 import { buildView } from "../sourcecode/editor/view_builder.js";
 
 const other = { type: "other", size: 1 };
@@ -40,23 +40,12 @@ test("a node shows an icon per attachment, and one for a nested graph", () => {
   ]);
 });
 
-test("icons wrap into centered rows", () => {
+test("icons sit in a row on the lower edge, ending near the right end", () => {
   const icons = [1, 2, 3].map((index) => ({ kind: "text", index }));
-  const places = placeIcons({ x: 0, y: 0, width: 90, height: 118, icons });
+  const places = placeIcons({ x: 0, y: 0, width: 200, height: 60, icons });
 
-  assert.deepEqual(places.map(({ x, y }) => [x, y]), [[6, 28], [48, 28], [27, 70]]);
-  assert.equal(findIconHeight(3, 90), 118);
-});
-
-test("icons move down under a title of several lines", () => {
-  const places = placeIcons({ x: 0, y: 0, width: 90, height: 200, titleHeight: 60, icons: [{}] });
-
-  assert.equal(findIconHeight(3, 90, 60), 150);
-  assert.equal(places[0].y, 66);
-});
-
-test("the room under the title is there when the box is tall enough", () => {
-  const firstY = (height) => placeIcons({ x: 0, y: 0, width: 120, height, icons: [{}] })[0].y;
-
-  assert.deepEqual([76, 79, 82, 200].map(firstY), [28, 31, 34, 34]);
+  // Each icon is 36 wide with 6 between them, 10 from the right end, half below the edge.
+  assert.deepEqual(places.map(({ x, y }) => [x, y]), [[70, 42], [112, 42], [154, 42]]);
+  assert.equal(findIconRowWidth(3), 140);
+  assert.equal(findIconRowWidth(0), 0);
 });
