@@ -1,8 +1,10 @@
 // Works out the path of each connector line between node boxes.
 // A line is straight, unless an end has to leave from a given side. Then it is a curve.
+// A straight line aims at the middles of its boxes, unless an end was given a spot on a side
+// that it shares with chosen ends.
 
 import { hasArrow } from "./arrows.js";
-import { findAttachPoints } from "./attach_points.js";
+import { findAttachPoints, hasChosenSide } from "./attach_points.js";
 import { findCenter, findEdgePoint } from "./box_geometry.js";
 import { findRoute } from "./curve_route.js";
 import { spreadLabels } from "./label_layout.js";
@@ -37,8 +39,13 @@ export function shapeConnectors(connectors, boxes) {
   // Give each line its own place within its pair.
   const used = new Map();
   const shapes = connectors.map((connector) => {
-    if (points.has(connector.id)) {
+    if (hasChosenSide(connector)) {
       return { connector, ...shapeCurve(connector, boxes, points.get(connector.id)) };
+    }
+    // Spread ends already keep it apart from lines between the same nodes.
+    if (points.has(connector.id)) {
+      const ends = points.get(connector.id);
+      return { connector, ...shapeSpreadLine(connector, boxes, ends) };
     }
 
     const key = pairKey(connector);
@@ -60,6 +67,16 @@ export function shapeConnectors(connectors, boxes) {
   return spreadLabels(shapes);
 }
 
+/** Draw a straight line from the spots given to its ends. An end without one aims at it. */
+function shapeSpreadLine(connector, boxes, ends) {
+  const from = boxes.get(connector.from);
+  const to = boxes.get(connector.to);
+  const start = ends.from ?? findEdgePoint(from, findCenter(from), ends.to);
+  const end = ends.to ?? findEdgePoint(to, findCenter(to), start);
+
+  return shapeStraight(connector, start, end);
+}
+
 /** Draw a straight line between the edges of two boxes, moved sideways by shift. */
 function shapeLine(connector, from, to, shift) {
   const fromCenter = findCenter(from);
@@ -73,6 +90,11 @@ function shapeLine(connector, from, to, shift) {
   const start = findEdgePoint(from, move(fromCenter), move(toCenter));
   const end = findEdgePoint(to, move(toCenter), move(fromCenter));
 
+  return shapeStraight(connector, start, end);
+}
+
+/** Draw a straight line between two points, with room for its arrow tips. */
+function shapeStraight(connector, start, end) {
   const first = hasArrow(connector, "from") ? stopShort(start, end) : start;
   const last = hasArrow(connector, "to") ? stopShort(end, start) : end;
 

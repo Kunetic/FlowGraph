@@ -11,6 +11,26 @@ export function findCenter(box) {
 }
 
 /**
+ * Find the side of a box that a line from its middle toward a target leaves through.
+ *
+ * @param {{x: number, y: number, width: number, height: number}} box
+ * @param {{x: number, y: number}} target Where the line heads.
+ * @returns {"top"|"right"|"bottom"|"left"}
+ */
+export function findSide(box, target) {
+  const { x, y } = findCenter(box);
+  const dx = target.x - x;
+  const dy = target.y - y;
+
+  // Compare the slope of the line with the slope of the box's corner.
+  if (Math.abs(dx) * box.height > Math.abs(dy) * box.width) {
+    return dx > 0 ? "right" : "left";
+  }
+
+  return dy > 0 ? "bottom" : "top";
+}
+
+/**
  * Find where a line from inside a box toward a target crosses the box's edge.
  *
  * @param {{x: number, y: number, width: number, height: number}} box

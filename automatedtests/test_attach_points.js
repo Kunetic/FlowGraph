@@ -79,3 +79,40 @@ test("a line from a node to itself has no empty or doubled pieces", () => {
     assert.equal(new Set(ends).size, ends.length, path);
   }
 });
+
+// World model with two automatic lines from the lower left, and a curve from a node below.
+const scene = new Map([
+  ["world", { x: 500, y: 120, width: 330, height: 190 }],
+  ["sim", { x: 50, y: 320, width: 220, height: 50 }],
+  ["path", { x: 50, y: 450, width: 180, height: 50 }],
+  ["planner", { x: 540, y: 600, width: 290, height: 200 }],
+]);
+const sceneLines = [
+  { id: "sim", from: "sim", to: "world" },
+  { id: "path", from: "path", to: "world" },
+  { id: "requests", from: "planner", to: "world", fromSide: "left", toSide: "left" },
+];
+
+test("automatic ends join the sort on a side with a chosen end", () => {
+  const points = findAttachPoints(sceneLines, scene);
+  const onLeft = ["sim", "path", "requests"].map((id) => points.get(id).to);
+
+  // The curve comes from lowest, so it arrives lowest and crosses neither line.
+  assert.deepEqual(onLeft.map((point) => point.x), [500, 500, 500]);
+  assert.ok(onLeft[0].y < onLeft[1].y && onLeft[1].y < onLeft[2].y);
+  assert.equal(points.get("sim").from, undefined);
+});
+
+test("an automatic line with a spread end is straight, from that spot", () => {
+  const shapes = shapeConnectors(sceneLines, scene);
+  const sim = shapes.find((shape) => shape.connector.id === "sim");
+
+  assert.match(sim.path, /^M [\d.]+ [\d.]+ L /);
+  assert.deepEqual(sim.end, findAttachPoints(sceneLines, scene).get("sim").to);
+});
+
+test("a side with only automatic ends is left alone", () => {
+  const points = findAttachPoints(sceneLines.slice(0, 2), scene);
+
+  assert.equal(points.size, 0);
+});
