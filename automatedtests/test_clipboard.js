@@ -103,3 +103,40 @@ test("a graph file that is broken is ignored", () => {
     assert.equal(parseClip(JSON.stringify(file)), null, JSON.stringify(file));
   }
 });
+
+// A node on level "a" with a line to the outside node "b", copied together with b's box.
+const linkGraph = {
+  version: 1,
+  nodes: [{ id: "a" }, { id: "in", parent: "a" }, { id: "b" }, { id: "c" }],
+  connectors: [{ id: "toB", from: "in", to: "b" }],
+};
+const linkShown = {
+  source: "file.json",
+  level: "a",
+  places: new Map([["in", { x: 0, y: 0 }]]),
+  ends: new Map([["toB", { from: { x: 120, y: 24 }, to: { x: 300, y: 24 } }]]),
+  links: [{ nodeId: "b", x: 300, y: 0 }],
+};
+const linkClip = parseClip(JSON.stringify(
+  makeClip(linkGraph, new Set(["in", JSON.stringify(["stub", "b"])]), linkShown),
+));
+
+test("a copied outside node comes along as a link, with its line", () => {
+  assert.deepEqual(linkClip.links, [{ nodeId: "b", x: 300, y: 0 }]);
+  assert.deepEqual(linkClip.connectors.map((line) => line.id), ["toB"]);
+});
+
+test("in the same file the link and its line are pasted onto the new level", () => {
+  const result = pasteClip(linkGraph, linkClip, { ...where, level: "c" });
+
+  assert.deepEqual(result.graph.outside.c.b, { x: 310, y: 20, link: true });
+  assert.deepEqual(lineOf(result, "c1"), { id: "c1", from: "n1", to: "b" });
+  assert.ok(result.ids.includes(JSON.stringify(["stub", "b"])));
+});
+
+test("in another file the link is left out, and its line end is free", () => {
+  const result = pasteClip(linkGraph, linkClip, { ...where, source: "other.json", level: "c" });
+
+  assert.equal(result.graph.outside, undefined);
+  assert.equal(lineOf(result, "c1").to, undefined);
+});

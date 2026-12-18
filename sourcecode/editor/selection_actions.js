@@ -16,18 +16,21 @@ export class SelectionActions {
   #canvas;
   #actions;
   #arrows;
+  #clipboard;
 
   /**
    * @param {import("./graph_store.js").GraphStore} store
    * @param {import("./canvas_view.js").CanvasView} canvas
    * @param {import("./canvas_actions.js").CanvasActions} actions
    * @param {import("./arrow_panel.js").ArrowPanel} arrows
+   * @param {import("./clipboard_actions.js").ClipboardActions} clipboard
    */
-  constructor(store, canvas, actions, arrows) {
+  constructor(store, canvas, actions, arrows, clipboard) {
     this.#store = store;
     this.#canvas = canvas;
     this.#actions = actions;
     this.#arrows = arrows;
+    this.#clipboard = clipboard;
   }
 
   /** Show the menu for what was right clicked. An icon has a menu of its own. */
@@ -46,6 +49,7 @@ export class SelectionActions {
     if (id === null) {
       this.#actions.select(null);
       showContextMenu(x, y, () => [
+        { label: "Paste link", run: () => this.#clipboard.pasteLinks(x, y) },
         { label: "Arrange nodes", run: () => this.#arrange() },
         this.#makeSummaryItem(),
       ]);
@@ -56,7 +60,7 @@ export class SelectionActions {
     if (!this.#canvas.selectedIds.has(id)) {
       this.#actions.select(id);
     }
-    // Outside nodes alone have nothing to offer.
+    // Without anything to offer, there is no menu.
     if (this.#listItems().length > 0) {
       showContextMenu(x, y, () => this.#listItems());
     }
@@ -75,7 +79,10 @@ export class SelectionActions {
     if (nodeIds.length > 0) {
       items.push({ label: "Group into new node", run: () => this.#group(nodeIds) });
     }
-    if (selected.some((id) => findItem(this.#store.graph, id) !== undefined)) {
+    // An outside node can be deleted too, which only removes its link.
+    const canDelete = (id) => findItem(this.#store.graph, id) !== undefined
+      || this.#canvas.boxes.get(id)?.side !== undefined;
+    if (selected.some(canDelete)) {
       items.push({ label: "Delete", run: () => this.#actions.deleteSelected() });
     }
 

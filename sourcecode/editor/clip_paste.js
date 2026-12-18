@@ -1,7 +1,10 @@
 // Adds a clip to a graph.
 // Everything pasted gets a new ID, so pasting never changes what is already there.
+// Links to outside nodes are added too, when pasting into the file they came from.
 
 import { findFreeId, pinPositions } from "./graph_edits.js";
+import { canLinkHere, linkOutsideNode } from "./outside_positions.js";
+import { findStubId } from "./view_builder.js";
 
 const NODE_WIDTH = 120;
 const NODE_HEIGHT = 48;
@@ -24,6 +27,9 @@ export function findClipCenter(clip) {
   }
   for (const line of clip.connectors.filter((item) => !ids.has(item.parent))) {
     corners.push(...Object.values(clip.layout[line.id] ?? {}));
+  }
+  for (const { x, y } of clip.links ?? []) {
+    corners.push({ x, y }, { x: x + NODE_WIDTH, y: y + NODE_HEIGHT });
   }
 
   const middle = (values) => (values.length > 0
@@ -50,11 +56,12 @@ export function pasteClip(graph, clip, where) {
     newIds: new Map(),
   };
   pasteNodes(added, clip, where);
+  const linkedIds = pasteLinks(added, clip, where);
 
-  // A line may stay attached to a node that was not copied, if it is right here.
-  const isHere = (id) => clip.source === where.source && graph.nodes.some(
+  // A line may stay attached to a node that was not copied, if it is right here or linked.
+  const isHere = (id) => clip.source === where.source && (linkedIds.has(id) || graph.nodes.some(
     (node) => node.id === id && (node.parent ?? null) === where.level,
-  );
+  ));
   for (const line of clip.connectors) {
     pasteLine(added, clip, line, { ...where, isHere });
   }
@@ -87,6 +94,19 @@ function pasteNodes(added, clip, { level, offset }) {
       added.ids.push(id);
     }
   }
+}
+
+/** Link the clip's outside nodes to the level, if they are in this file. Gives their IDs. */
+function pasteLinks(added, clip, { source, level, offset }) {
+  const links = clip.source === source ? clip.links ?? [] : [];
+  const linkable = links.filter(({ nodeId }) => canLinkHere(added.graph, level, nodeId));
+
+  for (const { nodeId, x, y } of linkable) {
+    added.graph = linkOutsideNode(added.graph, level, nodeId, shift({ x, y }, offset));
+    added.ids.push(findStubId(nodeId));
+  }
+
+  return new Set(linkable.map((link) => link.nodeId));
 }
 
 /** A copy of a node with a new ID and parent. */

@@ -1,18 +1,25 @@
-// Copy, cut, paste and duplicate.
+// Copy, cut, paste, duplicate and paste as a link.
 // The browser's own clipboard events are used, so the usual keys work on every system.
+// Pasting as a link comes from a menu, so it has to ask the browser for the clipboard.
 
 import { findClipCenter, pasteClip } from "./clip_paste.js";
 import { makeClip, parseClip } from "./clipboard.js";
 import { shapeConnectors } from "./connector_shapes.js";
 import { deleteItems, findItem } from "./graph_edits.js";
+import { canLinkHere, linkOutsideNode, unlinkOutsideNodes } from "./outside_positions.js";
+import { findStubId } from "./view_builder.js";
 
 const DUPLICATE_OFFSET = { x: 20, y: 20 };
+// Linked boxes are put a little up and left of the mouse, one under the other.
+const LINK_OFFSET = { x: -50, y: -20 };
+const LINK_SPACING = 60;
 
 export class ClipboardActions {
   #store;
   #canvas;
   #viewport;
   #getFileName;
+  #showStatus;
   #mouse = null;
 
   /**
@@ -20,12 +27,14 @@ export class ClipboardActions {
    * @param {import("./canvas_view.js").CanvasView} canvas
    * @param {import("./viewport.js").Viewport} viewport
    * @param {() => string} getFileName Gives the name of the open file.
+   * @param {(message: string) => void} showStatus Tells the user why nothing was pasted.
    */
-  constructor(store, canvas, viewport, getFileName) {
+  constructor(store, canvas, viewport, getFileName, showStatus) {
     this.#store = store;
     this.#canvas = canvas;
     this.#viewport = viewport;
     this.#getFileName = getFileName;
+    this.#showStatus = showStatus;
   }
 
   /** Start listening for copy, cut and paste, and follow the mouse to know where to paste. */
@@ -45,10 +54,58 @@ export class ClipboardActions {
     }
   }
 
-  /** True if a node or line is selected. Outside nodes alone are not copied. */
+  /**
+   * Show the nodes copied from this file on this level, as linked outside boxes at a point.
+   *
+   * @param {number} clientX Where, in the window.
+   * @param {number} clientY
+   */
+  async pasteLinks(clientX, clientY) {
+    let text;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      this.#showStatus("The browser did not allow reading the clipboard.");
+      return;
+    }
+
+    // Only the top nodes of a clip from this file can be linked.
+    const clip = parseClip(text);
+    const graph = this.#store.graph;
+    const { viewId } = this.#canvas;
+    const inClip = new Set(clip?.nodes.map((node) => node.id));
+    const nodeIds = clip?.source !== this.#getFileName() ? [] : clip.nodes
+      .filter((node) => !inClip.has(node.parent) && canLinkHere(graph, viewId, node.id))
+      .map((node) => node.id);
+    if (nodeIds.length === 0) {
+      this.#showStatus("Nothing to link here. Copy a node from another level of this file.");
+      return;
+    }
+
+    // One change for all of them, so a single undo takes them away.
+    const point = this.#viewport.toDrawing(clientX, clientY);
+    let linked = graph;
+    nodeIds.forEach((nodeId, index) => {
+      const x = Math.round(point.x + LINK_OFFSET.x);
+      const y = Math.round(point.y + LINK_OFFSET.y + index * LINK_SPACING);
+      linked = linkOutsideNode(linked, viewId, nodeId, { x, y });
+    });
+    this.#store.apply(linked);
+    this.#canvas.select(nodeIds.map(findStubId));
+  }
+
+  /** True if a node, line or outside node is selected. */
   #hasSomethingToCopy() {
     return [...this.#canvas.selectedIds]
-      .some((id) => findItem(this.#store.graph, id) !== undefined);
+      .some((id) => findItem(this.#store.graph, id) !== undefined)
+      || this.#findSelectedLinks().length > 0;
+  }
+
+  /** The selected outside nodes: the node each stands for, and where it is shown. */
+  #findSelectedLinks() {
+    return [...this.#canvas.selectedIds].map((id) => this.#canvas.boxes.get(id))
+      .filter((box) => box?.side !== undefined)
+      .map((box) => ({ nodeId: box.nodeId, x: Math.round(box.x), y: Math.round(box.y) }));
   }
 
   /** Put the selection on the clipboard. Says whether there was anything to put there. */
@@ -72,8 +129,10 @@ export class ClipboardActions {
     }
 
     const ids = [...this.#canvas.selectedIds];
+    const linkedIds = this.#findSelectedLinks().map((link) => link.nodeId);
     this.#canvas.select([]);
-    this.#store.apply(deleteItems(this.#store.graph, ids));
+    const unlinked = unlinkOutsideNodes(this.#store.graph, this.#canvas.viewId, linkedIds);
+    this.#store.apply(deleteItems(unlinked, ids));
   }
 
   /** Add what is on the clipboard, centered on the mouse. */
@@ -117,6 +176,7 @@ export class ClipboardActions {
       level: viewId,
       places: this.#canvas.findNodePositions(),
       ends,
+      links: this.#findSelectedLinks(),
     });
   }
 

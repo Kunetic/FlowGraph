@@ -74,6 +74,8 @@ Inside a node, lines can lead to nodes elsewhere.
 Each such node is shown once, as a dotted box.
 The editor places it until you move it.
 `outside` then keeps the spot: `"outside": { "level_node_id": { "outside_node_id": { "x": 0, "y": 0 } } }`.
+With `"link": true` in that entry, the outside node is shown there even without lines to it.
+Such a link cannot be on the top level, nor point to a node that is inside the level.
 
 ## Rules
 

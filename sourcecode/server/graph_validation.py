@@ -20,6 +20,8 @@ CONNECTOR_FIELDS = ("id", "from", "to", "label", "meta", "arrow", "parent",
 CONNECTOR_ENDS = ("from", "to")
 POSITION_FIELDS = ("x", "y", "z")
 NODE_LAYOUT_FIELDS = ("x", "y", "z", "width", "height")
+# "link" keeps an outside node shown on a level, even without lines to it.
+OUTSIDE_FIELDS = ("x", "y", "link")
 
 
 def find_graph_errors(graph: object) -> list[str]:
@@ -127,7 +129,7 @@ def _find_outside_errors(graph: dict) -> list[str]:
     for level_id, positions in graph.get("outside", {}).items():
         for node_id, position in positions.items():
             name = f"The position of '{node_id}' outside '{level_id}'"
-            errors += _find_item_errors(name, position, ("x", "y"), ("x", "y"))
+            errors += _find_item_errors(name, position, OUTSIDE_FIELDS, ("x", "y"))
 
     return errors
 
@@ -323,6 +325,7 @@ FIELD_RULES = {
     "to": (_is_name, "non-empty text"),
     "parent": (_is_name, "non-empty text"),
     "nested": (_is_flag, "true or false"),
+    "link": (_is_flag, "true or false"),
     "label": (_is_text, "text"),
     "text": (_is_text, "text"),
     "type": (_is_name, "non-empty text"),

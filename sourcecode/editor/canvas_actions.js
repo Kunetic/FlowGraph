@@ -6,6 +6,7 @@ import {
   addConnector, addNode, deleteItems, findContents, findItem, setLabel,
 } from "./graph_edits.js";
 import { deleteContents, makeNested } from "./nesting_edits.js";
+import { unlinkOutsideNodes } from "./outside_positions.js";
 
 const NEW_NODE_LABEL = "Label";
 const NEW_NODE_OFFSET = { x: 60, y: 24 };
@@ -137,16 +138,24 @@ export class CanvasActions {
     }
 
     const graph = this.#store.graph;
-    // Outside nodes only stand for nodes elsewhere, so they are left alone.
     const ids = [...this.#canvas.selectedIds].filter((id) => findItem(graph, id) !== undefined);
     const inside = ids.flatMap((id) => findContents(graph, id));
     const count = new Set(inside.filter((id) => !ids.includes(id))).size;
+    // An outside node only stands for a node elsewhere. Deleting it only removes its link.
+    const outsideIds = this.#findSelectedOutsideNodes();
 
     const question = `Delete the selection and the ${count} node(s) inside it?`;
-    if (ids.length > 0 && (count === 0 || window.confirm(question))) {
+    if (ids.length + outsideIds.length > 0 && (count === 0 || window.confirm(question))) {
       this.select(null);
-      this.#store.apply(deleteItems(this.#store.graph, ids));
+      const unlinked = unlinkOutsideNodes(graph, this.#canvas.viewId, outsideIds);
+      this.#store.apply(ids.length > 0 ? deleteItems(unlinked, ids) : unlinked);
     }
+  }
+
+  /** The nodes that the selected outside boxes stand for. */
+  #findSelectedOutsideNodes() {
+    return [...this.#canvas.selectedIds].map((id) => this.#canvas.boxes.get(id))
+      .filter((box) => box?.side !== undefined).map((box) => box.nodeId);
   }
 
   /** Delete everything inside a node, after asking. */

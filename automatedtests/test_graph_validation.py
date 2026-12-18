@@ -211,6 +211,14 @@ class GraphValidationTest(unittest.TestCase):
 
         self.assertEqual(find_graph_errors(self.graph), [])
 
+    def test_outside_link(self) -> None:
+        """An outside node can be linked to a level, with true or false only."""
+
+        self.graph["outside"] = {"server": {"editor": {"x": 1, "y": 2, "link": True}}}
+        self.assertEqual(find_graph_errors(self.graph), [])
+        self.graph["outside"]["server"]["editor"]["link"] = "yes"
+        self.assert_error("link")
+
     def test_missing_outside_node(self) -> None:
         """An outside position for a node that does not exist is reported."""
 

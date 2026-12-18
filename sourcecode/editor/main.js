@@ -92,8 +92,10 @@ function createParts(report) {
   }, () => recentItems.refresh());
 
   const drags = new DragActions(store, canvas, viewport);
-  const menus = new SelectionActions(store, canvas, actions, arrows);
-  const clipboard = new ClipboardActions(store, canvas, viewport, () => topBar.fileName);
+  const clipboard = new ClipboardActions(
+    store, canvas, viewport, () => topBar.fileName, (message) => topBar.setStatus(message),
+  );
+  const menus = new SelectionActions(store, canvas, actions, arrows, clipboard);
   clipboard.watch();
 
   return {

@@ -2,6 +2,7 @@
 // Only the direct children of the open node are shown.
 // Lines are moved to the boxes you can see, and lines that leave the view end at a stub.
 // There is one stub per outside node: on the left if it sends anything in, else on the right.
+// A node linked to the view in "outside" gets a stub too, even without lines.
 // A line with a free end is only shown on the level it belongs to.
 // A line whose end is inside a closed box is a summary line. Summary lines between
 // the same two boxes are shown as one line without a label, or not at all.
@@ -35,14 +36,25 @@ export function buildView(graph, openId, { showSummaries = true } = {}) {
     .map((node) => ({ ...node, icons: listIcons(nodesById.get(node.id), node.isContainer) }));
 
   const { stubs, ...routes } = routeConnectors(graph.connectors, viewId, nodesById, showSummaries);
+  const places = graph.outside?.[viewId] ?? {};
+  addLinkedStubs(stubs, places, viewId, nodesById);
 
   // A stub that has been moved remembers where it was put.
-  const places = graph.outside?.[viewId] ?? {};
   const placed = stubs.map((stub) => (Object.hasOwn(places, stub.nodeId)
     ? { ...stub, saved: places[stub.nodeId] }
     : stub));
 
   return { nodes, ...routes, stubs: placed, path: findPath(viewId, nodesById) };
+}
+
+/**
+ * The ID of the stub that stands for an outside node.
+ *
+ * @param {string} nodeId The outside node.
+ * @returns {string}
+ */
+export function findStubId(nodeId) {
+  return JSON.stringify(["stub", nodeId]);
 }
 
 /** The icons under a node's title: one per attachment, and one for a nested graph. */
@@ -164,9 +176,22 @@ function findVisibleId(nodeId, viewId, nodesById) {
   return current?.id ?? null;
 }
 
+/** Add a stub for each node linked to the view that has none yet, and is really outside. */
+function addLinkedStubs(stubs, places, viewId, nodesById) {
+  const linked = Object.entries(places).filter(([nodeId, place]) => place.link === true
+    && nodesById.has(nodeId) && findVisibleId(nodeId, viewId, nodesById) === null);
+
+  for (const [nodeId] of linked) {
+    const id = findStubId(nodeId);
+    if (!stubs.some((stub) => stub.id === id)) {
+      stubs.push({ id, side: "right", nodeId, label: nameNode(nodesById.get(nodeId)) });
+    }
+  }
+}
+
 /** Make sure there is a stub for an outside node, and give back its ID. */
 function addStub(stubs, side, nodeId, nodesById) {
-  const id = JSON.stringify(["stub", nodeId]);
+  const id = findStubId(nodeId);
   const isLeft = side === "left" || stubs.get(id)?.side === "left";
   const label = nameNode(nodesById.get(nodeId));
   stubs.set(id, { id, side: isLeft ? "left" : "right", nodeId, label });
