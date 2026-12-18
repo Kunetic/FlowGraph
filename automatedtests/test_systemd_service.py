@@ -14,7 +14,13 @@ class SystemdServiceTest(unittest.TestCase):
 
         self.assertIn('WorkingDirectory=/home/me/My Projects/FlowGraph', text)
         self.assertIn('ExecStart="/usr/bin/python3" -m scripts.start_editor --no-browser', text)
-        self.assertIn("WantedBy=default.target", text)
+
+    def test_service_starts_once_the_desktop_display_is_known(self) -> None:
+        text = build_service_text("/usr/bin/python3", Path("/home/me/FlowGraph"))
+
+        self.assertIn("After=graphical-session.target", text)
+        self.assertIn("PartOf=graphical-session.target", text)
+        self.assertIn("WantedBy=graphical-session.target", text)
 
 
 if __name__ == "__main__":
