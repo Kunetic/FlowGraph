@@ -561,7 +561,8 @@ body {
   font-size: 12px;
   paint-order: stroke;
   stroke: #ffffff;
-  stroke-width: 4;
+  stroke-width: 8;
+  stroke-linejoin: round;
 }
 
 marker path {
