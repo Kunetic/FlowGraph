@@ -17,7 +17,17 @@ const RIGHT_INSET = 10;
  * @returns {number} In pixels. 0 without icons.
  */
 export function findIconRowWidth(count) {
-  return count === 0 ? 0 : count * STEP - GAP + 2 * RIGHT_INSET;
+  return count === 0 ? 0 : findIconRowReach(count) + RIGHT_INSET;
+}
+
+/**
+ * How far the row of icons reaches in from the box's right end.
+ *
+ * @param {number} count How many icons.
+ * @returns {number} In pixels. 0 without icons.
+ */
+export function findIconRowReach(count) {
+  return count === 0 ? 0 : count * STEP - GAP + RIGHT_INSET;
 }
 
 /**
@@ -27,7 +37,7 @@ export function findIconRowWidth(count) {
  * @returns {{kind: string, index?: number, x: number, y: number}[]} Top left corners.
  */
 export function placeIcons({ x, y, width, height, icons }) {
-  const left = x + width - RIGHT_INSET - (icons.length * STEP - GAP);
+  const left = x + width - findIconRowReach(icons.length);
   const top = y + height - ICON_SIZE / 2;
 
   return icons.map((icon, number) => ({ ...icon, x: left + number * STEP, y: top }));

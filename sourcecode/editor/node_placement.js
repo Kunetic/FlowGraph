@@ -1,6 +1,7 @@
 // Works out where every box of a view goes and how big it is.
 // A box grows with its label up to a set width. A longer label wraps and makes the box taller.
-// A node with decorations keeps room for the half of their icons that is inside it.
+// A label is centered in its box, with or without decorations. Their icons sit on the lower edge.
+// A label that would reach the icons gets room above and below, so it stays clear of them.
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
 // If no node has one, they are all arranged along their lines, outside nodes included.
@@ -8,7 +9,7 @@
 // The free end of a line is a box without size.
 
 import { layoutNodes } from "./auto_layout.js";
-import { findIconRowWidth, ICON_INSIDE } from "./icon_layout.js";
+import { findIconRowReach, findIconRowWidth, ICON_INSIDE } from "./icon_layout.js";
 
 const BOX_WIDTH = 120;
 // A box grows no wider than this for its label.
@@ -18,6 +19,8 @@ const MINIMUM_WIDTH = 48;
 const MINIMUM_HEIGHT = 32;
 // Extra room above and below a label, unless the box is made lower.
 const LABEL_SPACING = 6;
+// The least room between a label and the icons beside it.
+const ICON_GAP = 6;
 // Room between a label and the edges of its box, sideways and above and below.
 export const LABEL_PADDING = { x: 16, y: 5 };
 const PADDING = 16;
@@ -140,19 +143,25 @@ function placeStubs(stubs, nodeBoxes, size) {
 function sizeBox(item, { x, y }, saved = {}, measureLabel) {
   // Without a saved width, the box fits the label on as few lines as the widest box allows.
   const sides = 2 * LABEL_PADDING.x;
-  const labelWidth = measureLabel(item.label, MAX_BOX_WIDTH - sides).width + sides;
-  const count = item.icons?.length ?? 0;
+  const widest = measureLabel(item.label, MAX_BOX_WIDTH - sides);
+  const labelWidth = widest.width + sides;
+
   // It is never narrower than its row of icons.
-  const iconWidth = findIconRowWidth(count);
-  const minWidth = Math.max(MINIMUM_WIDTH, Math.min(labelWidth, BOX_WIDTH), iconWidth);
-  // Unless made narrower, the icons keep to the right half, clear of lines in the middle.
-  const usualWidth = Math.max(BOX_WIDTH, labelWidth, 2 * iconWidth);
+  const count = item.icons?.length ?? 0;
+  const reach = findIconRowReach(count);
+  const minWidth = Math.max(MINIMUM_WIDTH, Math.min(labelWidth, BOX_WIDTH), findIconRowWidth(count));
+
+  // Unless made narrower, it leaves room for the centered label left of the icons.
+  const besideIcons = widest.width + 2 * (reach + ICON_GAP);
+  const clearWidth = count > 0 ? Math.min(besideIcons, MAX_BOX_WIDTH) : 0;
+  const usualWidth = Math.max(BOX_WIDTH, labelWidth, clearWidth);
   const width = Math.max(minWidth, saved.width ?? usualWidth);
 
-  // The label sits above the part of the icons that is inside the box.
-  const labelHeight = measureLabel(item.label, width - sides).height;
-  const iconRoom = count > 0 ? ICON_INSIDE : 0;
-  const minHeight = Math.max(MINIMUM_HEIGHT, labelHeight + 2 * LABEL_PADDING.y + iconRoom);
+  // A label that reaches the icons gets their inside part free above and below it.
+  const label = measureLabel(item.label, width - sides);
+  const reachesIcons = count > 0 && (width + label.width) / 2 + ICON_GAP > width - reach;
+  const iconRoom = reachesIcons ? 2 * ICON_INSIDE : 0;
+  const minHeight = Math.max(MINIMUM_HEIGHT, label.height + 2 * LABEL_PADDING.y + iconRoom);
   const usualHeight = Math.max(BOX_HEIGHT, minHeight + 2 * LABEL_SPACING);
   const height = Math.max(minHeight, saved.height ?? usualHeight);
 

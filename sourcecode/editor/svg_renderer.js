@@ -2,7 +2,7 @@
 
 import { hasArrow } from "./arrows.js";
 import { ARROW_LENGTH, shapeConnectors } from "./connector_shapes.js";
-import { ICON_INSIDE, ICON_SIZE, placeIcons } from "./icon_layout.js";
+import { ICON_SIZE, placeIcons } from "./icon_layout.js";
 import { showMarkdown } from "./markdown_view.js";
 import { LABEL_PADDING } from "./node_placement.js";
 
@@ -108,10 +108,8 @@ function createNode(box) {
   }
 
   group.setAttribute("data-id", box.id);
-  // The label stays above the part of the icons that is inside the box.
-  const iconRoom = box.icons.length > 0 ? ICON_INSIDE : 0;
-  const labelArea = { ...box, height: box.height - iconRoom };
-  group.append(createNodeLabel(box.label, labelArea), ...createResizeZones(box));
+  // The label is centered in the whole box. The box is sized to keep it clear of the icons.
+  group.append(createNodeLabel(box.label, box), ...createResizeZones(box));
   // Icons come last, so they win where they overlap the resize strips.
   group.append(...placeIcons(box).map(createIcon));
 

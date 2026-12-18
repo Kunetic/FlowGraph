@@ -47,10 +47,19 @@ test("a box made narrow keeps its width and grows down to fit the wrapped label"
   assert.equal(box.height, 4 * LINE + 10);
 });
 
-test("a box with icons keeps room under its label for their inner half", () => {
+test("a short label with icons gets a box as high as one without", () => {
+  const box = placeOne("Short", {}, [{ kind: "text", index: 0 }]);
+
+  // 40 of text, centered, with 6 to spare and the icon reaching 46 in from the right end.
+  assert.equal(box.width, 40 + 2 * (46 + 6));
+  assert.deepEqual([box.minHeight, box.height], [32, 48]);
+});
+
+test("a label that reaches the icons gets their inside half free above and below", () => {
   const box = placeOne("x".repeat(120), {}, [{ kind: "text", index: 0 }]);
 
-  assert.equal(box.minHeight, 4 * LINE + 10 + 18);
+  assert.equal(box.width, 300);
+  assert.equal(box.minHeight, 4 * LINE + 10 + 2 * 18);
 });
 
 test("a box is never narrower than its row of icons", () => {
@@ -62,9 +71,11 @@ test("a box is never narrower than its row of icons", () => {
   assert.equal(box.width, 224);
 });
 
-test("a box without a saved width keeps its icons in the right half", () => {
-  const icons = [0, 1, 2].map((index) => ({ kind: "text", index }));
+test("a box without a saved width leaves room for its label left of the icons", () => {
+  const icons = [0, 1].map((index) => ({ kind: "text", index }));
   const box = placeOne("Short", {}, icons);
 
-  assert.equal(box.width, 2 * 140);
+  // Two icons reach 88 in from the right end.
+  assert.equal(box.width, 40 + 2 * (88 + 6));
+  assert.equal(box.minHeight, 32);
 });
