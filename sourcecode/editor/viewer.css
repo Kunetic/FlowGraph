@@ -321,6 +321,7 @@ body {
   resize: both;
 }
 
+#arrows .title,
 #details .title {
   display: flex;
   justify-content: space-between;
@@ -329,6 +330,7 @@ body {
   touch-action: none;
 }
 
+#arrows .title button,
 #details .title button {
   border: 0;
   background: none;

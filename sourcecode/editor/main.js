@@ -61,7 +61,7 @@ function createParts(report) {
   const arrows = new ArrowPanel(element("arrows"), store, () => canvas.selectedIds);
 
   // The text panel is open exactly while a decoration is selected.
-  // The arrow panel is open while a line is selected.
+  // The arrow panel follows the selection while it is open.
   canvas.watchSelection((icon) => {
     if (icon === null) {
       details.close();
@@ -92,7 +92,7 @@ function createParts(report) {
   }, () => recentItems.refresh());
 
   const drags = new DragActions(store, canvas, viewport);
-  const menus = new SelectionActions(store, canvas, actions);
+  const menus = new SelectionActions(store, canvas, actions, arrows);
   const clipboard = new ClipboardActions(store, canvas, viewport, () => topBar.fileName);
   clipboard.watch();
 

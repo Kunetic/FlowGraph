@@ -1,6 +1,6 @@
 // The floating panel for the selected lines: which ends have an arrow tip,
 // and which side of a node each end attaches to.
-// It is shown while at least one line is selected.
+// It opens from the right click menu, and closes with its close button or a click outside it.
 
 import { hasArrow } from "./arrows.js";
 import { makeMovable } from "./floating_panel.js";
@@ -14,10 +14,13 @@ export class ArrowPanel {
   #store;
   #getSelectedIds;
   #movable = null;
+  #isOpen = false;
+  #outsideListener = null;
 
   /**
    * @param {HTMLElement} panel The panel. Its buttons name their line end in data-end.
    *     Side buttons also name their side in data-side, which is empty for automatic.
+   *     The close button is marked with data-part="close".
    * @param {import("./graph_store.js").GraphStore} store
    * @param {() => Set<string>} getSelectedIds Gives what is selected now.
    */
@@ -26,16 +29,47 @@ export class ArrowPanel {
     this.#store = store;
     this.#getSelectedIds = getSelectedIds;
     panel.addEventListener("click", (event) => this.#handleClick(event));
+    panel.querySelector('[data-part="close"]').addEventListener("click", () => this.close());
   }
 
-  /** Show the panel with marks that match the selected lines, or hide it if there are none. */
-  refresh() {
-    const lines = this.#findSelectedLines();
-    const wasHidden = this.#panel.hidden;
-    this.#panel.hidden = lines.length === 0;
-    if (lines.length === 0) {
+  /** Show the panel for the selected lines. */
+  open() {
+    this.#isOpen = true;
+    this.refresh();
+    if (!this.#isOpen) {
       return;
     }
+
+    // A press anywhere else, such as on the drawing, puts it away.
+    this.#outsideListener?.abort();
+    this.#outsideListener = new AbortController();
+    window.addEventListener("pointerdown", (event) => {
+      if (!this.#panel.contains(event.target)) {
+        this.close();
+      }
+    }, { signal: this.#outsideListener.signal, capture: true });
+  }
+
+  /** Put the panel away. */
+  close() {
+    this.#isOpen = false;
+    this.#outsideListener?.abort();
+    this.#outsideListener = null;
+    this.#panel.hidden = true;
+  }
+
+  /** Update the marks to match the selected lines. With no lines left, the panel closes. */
+  refresh() {
+    if (!this.#isOpen) {
+      return;
+    }
+    const lines = this.#findSelectedLines();
+    if (lines.length === 0) {
+      this.close();
+      return;
+    }
+    const wasHidden = this.#panel.hidden;
+    this.#panel.hidden = false;
 
     // Making it movable needs a visible panel, so it waits until now.
     if (wasHidden) {

@@ -14,16 +14,19 @@ export class SelectionActions {
   #store;
   #canvas;
   #actions;
+  #arrows;
 
   /**
    * @param {import("./graph_store.js").GraphStore} store
    * @param {import("./canvas_view.js").CanvasView} canvas
    * @param {import("./canvas_actions.js").CanvasActions} actions
+   * @param {import("./arrow_panel.js").ArrowPanel} arrows
    */
-  constructor(store, canvas, actions) {
+  constructor(store, canvas, actions, arrows) {
     this.#store = store;
     this.#canvas = canvas;
     this.#actions = actions;
+    this.#arrows = arrows;
   }
 
   /** Show the menu for what was right clicked. An icon has a menu of its own. */
@@ -65,6 +68,9 @@ export class SelectionActions {
       .filter((id) => selected.includes(id));
     const items = [];
 
+    if (this.#store.graph.connectors.some((line) => selected.includes(line.id))) {
+      items.push({ label: "Arrow settings", run: () => this.#arrows.open() });
+    }
     if (nodeIds.length > 0) {
       items.push({ label: "Group into new node", run: () => this.#group(nodeIds) });
     }
