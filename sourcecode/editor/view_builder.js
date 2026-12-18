@@ -7,7 +7,7 @@
 // the same two boxes are shown as one line without a label, or not at all.
 
 import { hasArrow } from "./arrows.js";
-import { nameShortly, NODE_LABEL_LIMIT, shortenLabel } from "./labels.js";
+import { LINE_LABEL_LIMIT, nameShortly, NODE_LABEL_LIMIT, shortenLabel } from "./labels.js";
 
 /**
  * Build the contents of one view.
@@ -87,7 +87,7 @@ function routeConnectors(connectors, viewId, nodesById, showSummaries) {
       addToSummary(summaries, connector, ends);
       continue;
     }
-    const label = shortenLabel(connector.label ?? "");
+    const label = shortenLabel(connector.label ?? "", LINE_LABEL_LIMIT);
     const shown = { ...connector, label, ...ends };
 
     // A box that only stands for the node, such as a stub, does not have its sides.

@@ -27,3 +27,14 @@ test("a single label stays in the middle of its line", () => {
 
   assert.equal(shape.labelY, (shape.start.y + shape.end.y) / 2);
 });
+
+test("a label of several lines keeps the others further away", () => {
+  const lines = ["reads\nthe whole\ngraph", "writes"]
+    .map((label, index) => ({ id: `${index}`, from: "a", to: "b", label }));
+  // A short line, so the first spot tried is close enough to count only for a tall label.
+  const near = new Map([...boxes, ["b", { x: 0, y: 200, width: 100, height: 50 }]]);
+  const [tall, short] = shapeConnectors(lines, near);
+
+  // Three lines and one line of 15 each, measured from their middles.
+  assert.ok(Math.abs(tall.labelY - short.labelY) >= (3 * 15 + 15) / 2);
+});

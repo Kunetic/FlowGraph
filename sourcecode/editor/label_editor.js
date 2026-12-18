@@ -1,8 +1,8 @@
 // A text field that appears on top of a label, so you can change it in place.
 // Enter or clicking elsewhere keeps the text. Escape throws it away.
-// A node label may have several lines: Shift+Enter or Alt+Enter starts a new one.
+// A label may have several lines: Shift+Enter or Alt+Enter starts a new one.
 
-import { LABEL_LIMIT, NODE_LABEL_LIMIT } from "./labels.js";
+import { LINE_LABEL_LIMIT, NODE_LABEL_LIMIT } from "./labels.js";
 
 const MINIMUM_WIDTH = 120;
 const MAXIMUM_WIDTH = 340;
@@ -13,7 +13,6 @@ export class LabelEditor {
   #onConfirm;
   #itemId = null;
   #originalText = "";
-  #allowsLines = false;
 
   /**
    * @param {HTMLTextAreaElement} input The text field to use.
@@ -36,15 +35,14 @@ export class LabelEditor {
    * @param {string} text Its current label.
    * @param {{x: number, y: number}} center Where the label is on the page, in pixels.
    * @param {{selectAll?: boolean, isNode?: boolean}} [options] selectAll selects the text,
-   *     so typing replaces it. A node label may be longer and have several lines.
+   *     so typing replaces it. A node label may be longer than a line label.
    */
   open(itemId, text, center, { selectAll = false, isNode = false } = {}) {
     this.#itemId = itemId;
     this.#originalText = text;
-    this.#allowsLines = isNode;
 
     this.#input.value = text;
-    this.#input.maxLength = isNode ? NODE_LABEL_LIMIT : LABEL_LIMIT;
+    this.#input.maxLength = isNode ? NODE_LABEL_LIMIT : LINE_LABEL_LIMIT;
     this.#input.style.left = `${center.x}px`;
     this.#input.style.top = `${center.y}px`;
 
@@ -58,10 +56,7 @@ export class LabelEditor {
   /** Keep the typed text and close the field. Does nothing if it is closed. */
   commit() {
     const itemId = this.#itemId;
-    // A line label stays on one line, even if several were pasted in.
-    const text = this.#allowsLines
-      ? this.#input.value
-      : this.#input.value.replace(/\s*\n\s*/g, " ");
+    const text = this.#input.value;
 
     if (itemId === null) {
       return;
@@ -85,7 +80,7 @@ export class LabelEditor {
       return;
     }
 
-    if (event.key === "Enter" && this.#allowsLines && (event.shiftKey || event.altKey)) {
+    if (event.key === "Enter" && (event.shiftKey || event.altKey)) {
       event.preventDefault();
       this.#addLineBreak();
     } else if (event.key === "Enter") {

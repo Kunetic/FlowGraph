@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { resizeBox } from "../sourcecode/editor/box_resize.js";
 import {
-  LABEL_LIMIT, nameShortly, NODE_LABEL_LIMIT, shortenLabel,
+  LABEL_LIMIT, LINE_LABEL_LIMIT, nameShortly, NODE_LABEL_LIMIT, shortenLabel,
 } from "../sourcecode/editor/labels.js";
 import { indentLines, toggleMarker } from "../sourcecode/editor/text_keys.js";
 
@@ -35,6 +35,7 @@ test("a long label is cut to the limit", () => {
   assert.ok(shortenLabel("x".repeat(80)).endsWith("…"));
   assert.equal(shortenLabel("x".repeat(80), NODE_LABEL_LIMIT), "x".repeat(80));
   assert.equal([...shortenLabel("x".repeat(600), NODE_LABEL_LIMIT)].length, NODE_LABEL_LIMIT);
+  assert.equal([...shortenLabel("x".repeat(200), LINE_LABEL_LIMIT)].length, LINE_LABEL_LIMIT);
 });
 
 test("a node label gets a short plain name for the path and outside boxes", () => {

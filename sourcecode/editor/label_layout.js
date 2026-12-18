@@ -1,9 +1,10 @@
 // Keeps line labels from covering each other.
 // A label that would land on an earlier one slides along its own line to a free spot.
+// Each label is centered on its spot.
 
 // A rough size of the label text, which is enough to see whether two would touch.
 const LETTER_WIDTH = 7;
-const LABEL_HEIGHT = 15;
+const LINE_HEIGHT = 15;
 // The places to try, as a share of the way along the line. The middle is best.
 const SHARES = [0.5, 0.35, 0.65, 0.22, 0.78];
 
@@ -24,20 +25,26 @@ export function spreadLabels(shapes) {
       return shape;
     }
 
-    const width = text.length * LETTER_WIDTH;
-    const spot = findFreeSpot(shape, width, taken);
-    taken.push({ ...spot, width });
+    // A label of several lines is as wide as its longest line.
+    const lines = text.split("\n");
+    const size = {
+      width: Math.max(...lines.map((line) => line.length)) * LETTER_WIDTH,
+      height: lines.length * LINE_HEIGHT,
+    };
+    const spot = findFreeSpot(shape, size, taken);
+    taken.push({ ...spot, ...size });
 
     return { ...shape, labelX: spot.x, labelY: spot.y };
   });
 }
 
 /** The first spot along a line where the label covers no other. Failing that, its usual one. */
-function findFreeSpot({ labelX, labelY, pointAt }, width, taken) {
+function findFreeSpot({ labelX, labelY, pointAt }, { width, height }, taken) {
   const usual = { x: labelX, y: labelY };
   const spots = pointAt === undefined ? [usual] : SHARES.map(pointAt);
   const isFree = ({ x, y }) => taken.every((other) => (
-    Math.abs(other.x - x) >= (other.width + width) / 2 || Math.abs(other.y - y) >= LABEL_HEIGHT
+    Math.abs(other.x - x) >= (other.width + width) / 2
+    || Math.abs(other.y - y) >= (other.height + height) / 2
   ));
 
   return spots.find(isFree) ?? usual;

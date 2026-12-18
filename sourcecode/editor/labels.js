@@ -1,10 +1,12 @@
 // Labels have a limit, so they cannot stretch the drawing.
-// Line labels are one short line. Node labels may be longer, with Markdown and line breaks.
+// Both kinds may have line breaks. Node labels may also use Markdown.
 // The page only lets you type this much. A longer one from a file is shown shortened.
+// Places with room for one line only get a short, plain name.
 
 import { toPlainText } from "./markdown.js";
 
 export const LABEL_LIMIT = 30;
+export const LINE_LABEL_LIMIT = 150;
 export const NODE_LABEL_LIMIT = 500;
 
 /**

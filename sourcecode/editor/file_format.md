@@ -44,7 +44,7 @@ The editor keeps types it does not know, whatever fields they have.
 | `id`    | yes      | Text                                              |
 | `from`  | no       | Node ID. Leave out for a free end.                |
 | `to`    | no       | Node ID. Leave out for a free end.                |
-| `label` | no       | Text, one short line. At most 30 characters are shown. |
+| `label` | no       | Plain text, with line breaks (`\n`). At most 150 characters are shown. |
 | `meta`  | no       | Object                                            |
 | `arrow` | no       | `"both"`, `"tail"` (points to `from` only) or `"none"`. Without it, points to `to`. |
 | `parent`| no       | Only for lines with a free end, see below.        |

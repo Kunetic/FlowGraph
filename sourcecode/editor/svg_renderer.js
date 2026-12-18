@@ -8,7 +8,8 @@ import { LABEL_PADDING } from "./node_placement.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
-const LABEL_LIFT = 9;
+// The distance between the lines of a label, as a share of the font size.
+const LINE_SPACING = 1.2;
 const HANDLE_RADIUS = 6;
 // What each kind of icon is called and looks like, drawn in a square of 24 and scaled to fit.
 const ICONS = {
@@ -222,7 +223,8 @@ function createConnector({ connector, path, start, end, labelX, labelY }) {
   const clickArea = createElement("path", { d: path, class: "hit" });
 
   behind.append(clickArea, line);
-  top.append(createLabel(connector.label ?? "", labelX, labelY - LABEL_LIFT));
+  // The label is centered on the line. Its white edge hides the line behind the text.
+  top.append(createLabel(connector.label ?? "", labelX, labelY));
   top.append(createHandle("from", start), createHandle("to", end));
   showHandlesOnHover(top, [behind, top]);
 
@@ -244,10 +246,27 @@ function createHandle(endName, point) {
   });
 }
 
-/** Make a piece of text. textContent keeps labels from being read as markup. */
+/**
+ * Make a piece of text, centered on a point. textContent keeps labels from being read as markup.
+ * Text with line breaks becomes a block of lines.
+ */
 function createText(content, x, y) {
   const text = createElement("text", { x, y });
-  text.textContent = content;
+  const lines = content.split("\n");
+  if (lines.length === 1) {
+    text.textContent = content;
+    return text;
+  }
+
+  // The first line moves up, so the middle of the block is on the point.
+  const linesAbove = (lines.length - 1) / 2;
+  lines.forEach((line, index) => {
+    const shift = index === 0 ? -linesAbove * LINE_SPACING : LINE_SPACING;
+    const span = createElement("tspan", { x, dy: `${shift}em` });
+    // An empty line needs a character, or it takes no room.
+    span.textContent = line === "" ? "\u00a0" : line;
+    text.append(span);
+  });
 
   return text;
 }
