@@ -107,3 +107,29 @@ function makeSpan([whole, code, bold, italic, label, address]) {
     ? { type: "link", text: label, address }
     : { type: "text", text: whole };
 }
+
+/**
+ * Give the first line of a text as it reads, without Markdown signs.
+ *
+ * @param {string} text Markdown.
+ * @returns {string} The words of the first block's first line.
+ */
+export function toPlainText(text) {
+  const [first] = parseMarkdown(text);
+  if (first === undefined) {
+    return "";
+  }
+
+  // A list gives its first item, and code is plain already.
+  const whole = first.type === "code"
+    ? first.text
+    : joinSpans(first.type === "list" ? first.items[0].spans : first.spans);
+
+  return whole.split("\n")[0];
+}
+
+/** Put the text of some pieces back together, leaving out how they are formatted. */
+function joinSpans(spans) {
+  return spans.map((span) => (span.spans === undefined ? span.text : joinSpans(span.spans)))
+    .join("");
+}

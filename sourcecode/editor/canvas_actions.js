@@ -209,7 +209,8 @@ export class CanvasActions {
   /** Put the text field over the label of a node or connector. */
   #editLabel(item, selectAll = false) {
     const center = this.#canvas.findLabelCenter(item.id);
-    this.#labelEditor.open(item.id, item.label ?? "", center, selectAll);
+    const isNode = this.#store.graph.nodes.includes(item);
+    this.#labelEditor.open(item.id, item.label ?? "", center, { selectAll, isNode });
   }
 
   /** Add a node. Dropped on another node, that one becomes nested instead. */

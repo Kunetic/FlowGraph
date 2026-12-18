@@ -7,7 +7,7 @@
 // the same two boxes are shown as one line without a label, or not at all.
 
 import { hasArrow } from "./arrows.js";
-import { shortenLabel } from "./labels.js";
+import { nameShortly, NODE_LABEL_LIMIT, shortenLabel } from "./labels.js";
 
 /**
  * Build the contents of one view.
@@ -29,7 +29,7 @@ export function buildView(graph, openId, { showSummaries = true } = {}) {
     .filter((node) => (node.parent ?? null) === viewId)
     .map((node) => ({
       id: node.id,
-      label: shortenLabel(node.label ?? ""),
+      label: shortenLabel(node.label ?? "", NODE_LABEL_LIMIT),
       isContainer: node.nested === true || parentIds.has(node.id),
     }))
     .map((node) => ({ ...node, icons: listIcons(nodesById.get(node.id), node.isContainer) }));
@@ -190,5 +190,5 @@ function findPath(viewId, nodesById) {
 
 /** Give a node a readable name for places where a blank would be confusing. */
 function nameNode(node) {
-  return shortenLabel(node.label || "(unnamed)");
+  return nameShortly(node.label ?? "") || "(unnamed)";
 }

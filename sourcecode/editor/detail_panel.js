@@ -4,7 +4,7 @@
 import { setText } from "./decorations.js";
 import { makeMovable, makeResizable } from "./floating_panel.js";
 import { findItem } from "./graph_edits.js";
-import { shortenLabel } from "./labels.js";
+import { nameShortly } from "./labels.js";
 import { showMarkdown } from "./markdown_view.js";
 import { watchTextKeys } from "./text_keys.js";
 
@@ -95,7 +95,7 @@ export class DetailPanel {
       return;
     }
 
-    this.#name.textContent = shortenLabel(node.label || "(unnamed)");
+    this.#name.textContent = nameShortly(node.label ?? "") || "(unnamed)";
     this.#showText(box.text ?? "");
   }
 

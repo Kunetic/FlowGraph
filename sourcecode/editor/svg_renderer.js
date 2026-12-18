@@ -2,9 +2,12 @@
 
 import { hasArrow } from "./arrows.js";
 import { ARROW_LENGTH, shapeConnectors } from "./connector_shapes.js";
-import { ICON_SIZE, placeIcons, TITLE_HEIGHT } from "./icon_layout.js";
+import { ICON_SIZE, placeIcons } from "./icon_layout.js";
+import { showMarkdown } from "./markdown_view.js";
+import { LABEL_PADDING } from "./node_placement.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 const LABEL_LIFT = 9;
 const HANDLE_RADIUS = 6;
 // What each kind of icon is called and looks like, drawn in a square of 24 and scaled to fit.
@@ -105,9 +108,9 @@ function createNode(box) {
 
   group.setAttribute("data-id", box.id);
   // With icons, the title moves to the top.
-  const hasIcons = box.icons.length > 0;
-  const titleY = hasIcons ? box.y + TITLE_HEIGHT / 2 + 2 : centerY;
-  group.append(createLabel(box.label, centerX, titleY), ...createResizeZones(box));
+  const titleHeight = box.icons.length > 0 ? box.titleHeight : box.height;
+  const title = { ...box, height: titleHeight };
+  group.append(createNodeLabel(box.label, title), ...createResizeZones(box));
   // Icons come last, so they win where they overlap the resize strips.
   group.append(...placeIcons(box).map(createIcon));
 
@@ -135,6 +138,31 @@ function createResizeZones({ x, y, width, height }) {
       x: zoneX, y: zoneY, width: zoneWidth, height: zoneHeight,
     })
   ));
+}
+
+/**
+ * Make a node's label as formatted text, centered in its title area.
+ * An empty one still has a spot to double-click.
+ */
+function createNodeLabel(content, { x, y, width, height }) {
+  if (content === "") {
+    return createLabel("", x + width / 2, y + height / 2);
+  }
+
+  // The frame keeps the label clear of the box's edges, and cuts off what does not fit.
+  const area = createElement("foreignObject", { x, y, width, height });
+  const frame = document.createElementNS(HTML_NAMESPACE, "div");
+  frame.className = "label-frame";
+  frame.style.padding = `${LABEL_PADDING.y}px ${LABEL_PADDING.x}px`;
+  const label = document.createElementNS(HTML_NAMESPACE, "div");
+  label.className = "node-label";
+  label.setAttribute("data-label", "");
+  showMarkdown(label, content);
+
+  frame.append(label);
+  area.append(frame);
+
+  return area;
 }
 
 /** Make a label that can be edited. An empty one still has a spot to double-click. */

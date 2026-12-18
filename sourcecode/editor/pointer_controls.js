@@ -1,6 +1,7 @@
 // Turns mouse actions on the drawing into selecting, dragging, resizing, panning,
 // zooming and opening.
 // The left button selects and drags, and a click on a node's title renames it.
+// A click on a link in a title opens the link instead.
 // The right button pans, or opens a menu on a click.
 // Shift or Ctrl (Cmd on a Mac) adds to the selection.
 
@@ -33,8 +34,8 @@ export function watchPointer(svg, actions) {
   svg.addEventListener("pointerdown", (event) => handlePress(event, actions));
 
   svg.addEventListener("dblclick", (event) => {
-    // Icons act on a single click.
-    if (isAddingToSelection(event) || event.target.closest("[data-icon]") !== null) {
+    // Icons and links act on a single click.
+    if (isAddingToSelection(event) || event.target.closest("[data-icon], a[href]") !== null) {
       return;
     }
     const stubId = event.target.closest("[data-stub]")?.getAttribute("data-stub");
@@ -84,6 +85,11 @@ function handlePress(event, actions) {
   // On a Mac, Ctrl with a click is a right click.
   const isRight = event.button === RIGHT_BUTTON || (IS_MAC && event.ctrlKey);
   if (event.button !== 0 && !isRight) {
+    return;
+  }
+  // A link in a node label opens with a plain click, so the browser handles that press.
+  const isOnLink = event.target.closest("a[href]") !== null;
+  if (isOnLink && !isRight && !isAddingToSelection(event)) {
     return;
   }
   // Stops the browser from selecting page text while dragging.

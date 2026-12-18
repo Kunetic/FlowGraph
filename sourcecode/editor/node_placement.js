@@ -1,4 +1,5 @@
 // Works out where every box of a view goes and how big it is.
+// A box grows with its label up to a set width. A longer label wraps and makes the box taller.
 // A node with decorations is taller, to make room for their icons.
 // A node with a saved position stays there.
 // A node without one goes in a simple row below the others.
@@ -7,13 +8,16 @@
 // The free end of a line is a box without size.
 
 import { layoutNodes } from "./auto_layout.js";
-import { findIconHeight, TITLE_SPACING } from "./icon_layout.js";
+import { findIconHeight, TITLE_HEIGHT, TITLE_SPACING } from "./icon_layout.js";
 
 const BOX_WIDTH = 120;
+// A box grows no wider than this for its label.
+const MAX_BOX_WIDTH = 300;
 const BOX_HEIGHT = 48;
 const MINIMUM_WIDTH = 48;
 const MINIMUM_HEIGHT = 32;
-const LETTER_WIDTH = 8;
+// Room between a label and the edges of its box, sideways and above and below.
+export const LABEL_PADDING = { x: 16, y: 5 };
 const PADDING = 16;
 const GAP = 60;
 const STUB_GAP = 100;
@@ -25,13 +29,18 @@ const FREE_LINE_LENGTH = 100;
  * @param {{nodes: object[], stubs: object[], freeEnds: object[], connectors: object[]}} view
  *     The result of buildView().
  * @param {object} layout Saved positions by node or connector ID.
+ * @param {(text: string, maxWidth: number) => {width: number, height: number}} measureLabel
+ *     Gives the room a label takes when it may be at most maxWidth wide, in pixels.
  * @returns {Map<string, {id: string, x: number, y: number, width: number, height: number,
- *     label: string, isContainer?: boolean, side?: string, isFree?: boolean}>}
- *     A box per ID, in pixels.
+ *     titleHeight: number, label: string, isContainer?: boolean, side?: string,
+ *     isFree?: boolean}>} A box per ID, in pixels. The title takes the top titleHeight.
  */
-export function placeNodes(view, layout) {
+export function placeNodes(view, layout, measureLabel) {
   const isArranged = !view.nodes.some((node) => Object.hasOwn(layout, node.id));
-  const [nodeBoxes, stubBoxes] = isArranged ? arrangeView(view) : placeSaved(view, layout);
+  const size = (item, x, y, saved) => sizeBox(item, { x, y }, saved, measureLabel);
+  const [nodeBoxes, stubBoxes] = isArranged
+    ? arrangeView(view, size)
+    : placeSaved(view, layout, size);
 
   const boxes = new Map([...nodeBoxes, ...stubBoxes].map((box) => [box.id, box]));
   placeFreeEnds(view, layout, boxes);
@@ -68,11 +77,11 @@ function besideBox(other, end, index) {
 }
 
 /** Put saved nodes where they belong, and the others in a row underneath. */
-function placeViewNodes(nodes, layout) {
+function placeViewNodes(nodes, layout, size) {
   const isSaved = (node) => Object.hasOwn(layout, node.id);
 
   const saved = nodes.filter(isSaved)
-    .map((node) => sizeBox(node, layout[node.id].x, layout[node.id].y, layout[node.id]));
+    .map((node) => size(node, layout[node.id].x, layout[node.id].y, layout[node.id]));
 
   // Start the row below the lowest saved box.
   const rowTop = saved.length > 0
@@ -80,7 +89,7 @@ function placeViewNodes(nodes, layout) {
     : 0;
   let nextLeft = 0;
   const row = nodes.filter((node) => !isSaved(node)).map((node) => {
-    const box = sizeBox(node, nextLeft, rowTop);
+    const box = size(node, nextLeft, rowTop);
     nextLeft += box.width + GAP;
     return box;
   });
@@ -89,15 +98,15 @@ function placeViewNodes(nodes, layout) {
 }
 
 /** Place a level that has saved positions. Gives the node boxes and the stub boxes. */
-function placeSaved(view, layout) {
-  const nodeBoxes = placeViewNodes(view.nodes, layout);
+function placeSaved(view, layout, size) {
+  const nodeBoxes = placeViewNodes(view.nodes, layout, size);
 
-  return [nodeBoxes, placeStubs(view.stubs, nodeBoxes)];
+  return [nodeBoxes, placeStubs(view.stubs, nodeBoxes, size)];
 }
 
 /** Lay out a level without saved positions. A stub that was moved stays where it was put. */
-function arrangeView({ nodes, stubs, connectors }) {
-  const boxes = [...nodes, ...stubs].map((item) => sizeBox(item, 0, 0));
+function arrangeView({ nodes, stubs, connectors }, size) {
+  const boxes = [...nodes, ...stubs].map((item) => size(item, 0, 0));
   const positions = layoutNodes(boxes, connectors);
   const placed = boxes.map((box) => ({ ...box, ...positions.get(box.id), ...box.saved }));
 
@@ -105,7 +114,7 @@ function arrangeView({ nodes, stubs, connectors }) {
 }
 
 /** Put moved stubs where they were put, and the others in a column on their own side. */
-function placeStubs(stubs, nodeBoxes) {
+function placeStubs(stubs, nodeBoxes, size) {
   const isEmpty = nodeBoxes.length === 0;
   const left = isEmpty ? 0 : Math.min(...nodeBoxes.map((box) => box.x));
   const right = isEmpty ? 0 : Math.max(...nodeBoxes.map((box) => box.x + box.width));
@@ -115,7 +124,7 @@ function placeStubs(stubs, nodeBoxes) {
   const nextTop = { left: top, right: top };
 
   return stubs.map((stub) => {
-    const box = sizeBox(stub, right + STUB_GAP, nextTop[stub.side]);
+    const box = size(stub, right + STUB_GAP, nextTop[stub.side]);
     if (stub.side === "left") {
       box.x = left - STUB_GAP - box.width;
     }
@@ -125,17 +134,27 @@ function placeStubs(stubs, nodeBoxes) {
   });
 }
 
-/** Make a box of the saved size, or a standard one that is wide enough for its label. */
-function sizeBox(item, x, y, saved = {}) {
-  const labelWidth = item.label.length * LETTER_WIDTH + 2 * PADDING;
-  const minWidth = Math.max(MINIMUM_WIDTH, labelWidth);
+/** Make a box of the saved size, or one that fits its label. It is never too small for it. */
+function sizeBox(item, { x, y }, saved = {}, measureLabel) {
+  // Without a saved width, the box fits the label on as few lines as the widest box allows.
+  const sides = 2 * LABEL_PADDING.x;
+  const labelWidth = measureLabel(item.label, MAX_BOX_WIDTH - sides).width + sides;
+  const minWidth = Math.max(MINIMUM_WIDTH, Math.min(labelWidth, BOX_WIDTH));
+  const width = Math.max(minWidth, saved.width ?? Math.max(BOX_WIDTH, labelWidth));
 
-  const width = Math.max(minWidth, saved.width ?? BOX_WIDTH);
+  // The title is as tall as the label is at this width.
+  const labelHeight = measureLabel(item.label, width - sides).height;
+  const titleHeight = Math.max(TITLE_HEIGHT, labelHeight + 2 * LABEL_PADDING.y);
 
   const count = item.icons?.length ?? 0;
-  const minHeight = count > 0 ? findIconHeight(count, width) : MINIMUM_HEIGHT;
-  const usualHeight = count > 0 ? minHeight + TITLE_SPACING : BOX_HEIGHT;
+  const minHeight = count > 0
+    ? findIconHeight(count, width, titleHeight)
+    : Math.max(MINIMUM_HEIGHT, titleHeight);
+  // Unless made lower, a box leaves some room around its label.
+  const usualHeight = count > 0
+    ? minHeight + TITLE_SPACING
+    : Math.max(BOX_HEIGHT, minHeight + 2 * TITLE_SPACING);
   const height = Math.max(minHeight, saved.height ?? usualHeight);
 
-  return { ...item, x, y, width, height, minWidth, minHeight };
+  return { ...item, x, y, width, height, titleHeight, minWidth, minHeight };
 }

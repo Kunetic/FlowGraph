@@ -4,6 +4,7 @@ import { layoutNodes } from "./auto_layout.js";
 import { showContextMenu } from "./context_menu.js";
 import { removeAttachment } from "./decorations.js";
 import { arrangeLevel, findItem, setLabel } from "./graph_edits.js";
+import { measureLabel } from "./label_measure.js";
 import { groupNodes, unpackNode } from "./nesting_edits.js";
 import { placeNodes } from "./node_placement.js";
 import { buildView } from "./view_builder.js";
@@ -125,7 +126,7 @@ export class SelectionActions {
   /** Move a node's contents up next to it, keeping how they are arranged. */
   #unpack(nodeId) {
     const graph = this.#store.graph;
-    const contentBoxes = placeNodes(buildView(graph, nodeId), graph.layout ?? {});
+    const contentBoxes = placeNodes(buildView(graph, nodeId), graph.layout ?? {}, measureLabel);
     const contentIds = graph.nodes.filter((node) => node.parent === nodeId).map((node) => node.id);
 
     this.#store.apply(unpackNode(graph, nodeId, {

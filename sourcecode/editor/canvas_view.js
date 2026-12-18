@@ -1,6 +1,7 @@
 // Owns what is on the canvas: the level being viewed, its boxes and the selection.
 
 import { drawPath } from "./breadcrumb.js";
+import { measureLabel } from "./label_measure.js";
 import { placeNodes } from "./node_placement.js";
 import { drawGraph, markDropTarget, markSelected } from "./svg_renderer.js";
 import { buildView } from "./view_builder.js";
@@ -181,7 +182,7 @@ export class CanvasView {
   #placeBoxes(layout) {
     const first = this.#firstPlaces.get(this.viewId) ?? {};
     const stubs = this.#view.stubs.map((stub) => ({ ...stub, saved: stub.saved ?? first[stub.id] }));
-    const boxes = placeNodes({ ...this.#view, stubs }, { ...first, ...layout });
+    const boxes = placeNodes({ ...this.#view, stubs }, { ...first, ...layout }, measureLabel);
 
     const unsaved = [
       ...this.#view.nodes.filter((node) => !Object.hasOwn(layout, node.id)),

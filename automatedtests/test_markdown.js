@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { parseMarkdown } from "../sourcecode/editor/markdown.js";
+import { parseMarkdown, toPlainText } from "../sourcecode/editor/markdown.js";
 
 const plain = (text) => ({ type: "text", text });
 const spans = (text) => parseMarkdown(text)[0].spans;
@@ -42,4 +42,12 @@ test("indented list lines become lists inside lists", () => {
   assert.equal(list.items.length, 2);
   assert.deepEqual(list.items[0].lists[0].items[0].spans, [plain("inner")]);
   assert.equal(list.items[0].lists[0].items[0].lists[0].ordered, true);
+});
+
+test("the plain text of a label is its first line without Markdown signs", () => {
+  assert.equal(toPlainText("**Planner** *LLM*\nsecond line"), "Planner LLM");
+  assert.equal(toPlainText("# Title\nmore"), "Title");
+  assert.equal(toPlainText("- first\n- second"), "first");
+  assert.equal(toPlainText("[site](https://example.com) here"), "site here");
+  assert.equal(toPlainText(""), "");
 });

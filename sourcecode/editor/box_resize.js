@@ -7,7 +7,7 @@ import { findIconHeight } from "./icon_layout.js";
  * The opposite edge stays put, and the box never gets smaller than its minimum.
  *
  * @param {{x: number, y: number, width: number, height: number,
- *     minWidth: number, minHeight: number}} box The box before dragging.
+ *     minWidth: number, minHeight: number, titleHeight?: number}} box The box before dragging.
  * @param {string} edges Which edges move: any of n, s, e and w, such as "ne".
  * @param {number} dx How far the mouse moved right, in drawing units.
  * @param {number} dy How far the mouse moved down, in drawing units.
@@ -28,7 +28,7 @@ export function resizeBox(box, edges, dx, dy) {
   }
   // A narrower box needs more rows for its icons, so it may have to be taller.
   const count = box.icons?.length ?? 0;
-  const minHeight = count > 0 ? findIconHeight(count, right - left) : box.minHeight;
+  const minHeight = count > 0 ? findIconHeight(count, right - left, box.titleHeight) : box.minHeight;
   if (edges.includes("n")) {
     top = Math.min(top + dy, bottom - minHeight);
   }

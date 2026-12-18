@@ -48,6 +48,13 @@ test("icons wrap into centered rows", () => {
   assert.equal(findIconHeight(3, 90), 118);
 });
 
+test("icons move down under a title of several lines", () => {
+  const places = placeIcons({ x: 0, y: 0, width: 90, height: 200, titleHeight: 60, icons: [{}] });
+
+  assert.equal(findIconHeight(3, 90, 60), 150);
+  assert.equal(places[0].y, 66);
+});
+
 test("the room under the title is there when the box is tall enough", () => {
   const firstY = (height) => placeIcons({ x: 0, y: 0, width: 120, height, icons: [{}] })[0].y;
 

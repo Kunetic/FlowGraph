@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { resizeBox } from "../sourcecode/editor/box_resize.js";
-import { LABEL_LIMIT, shortenLabel } from "../sourcecode/editor/labels.js";
+import {
+  LABEL_LIMIT, nameShortly, NODE_LABEL_LIMIT, shortenLabel,
+} from "../sourcecode/editor/labels.js";
 import { indentLines, toggleMarker } from "../sourcecode/editor/text_keys.js";
 
 /** Make a change to a text, as the editor would. */
@@ -31,6 +33,13 @@ test("a long label is cut to the limit", () => {
   assert.equal(shortenLabel("short"), "short");
   assert.equal([...shortenLabel("x".repeat(80))].length, LABEL_LIMIT);
   assert.ok(shortenLabel("x".repeat(80)).endsWith("…"));
+  assert.equal(shortenLabel("x".repeat(80), NODE_LABEL_LIMIT), "x".repeat(80));
+  assert.equal([...shortenLabel("x".repeat(600), NODE_LABEL_LIMIT)].length, NODE_LABEL_LIMIT);
+});
+
+test("a node label gets a short plain name for the path and outside boxes", () => {
+  assert.equal(nameShortly("**World** model\nkeeps track of objects"), "World model");
+  assert.equal([...nameShortly("word ".repeat(20))].length, LABEL_LIMIT);
 });
 
 test("a narrowed box grows to keep its icons", () => {

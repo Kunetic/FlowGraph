@@ -21,7 +21,7 @@ Positions are optional, the editor places nodes by itself.
 | Field    | Required | Contents                                |
 |----------|----------|-----------------------------------------|
 | `id`     | yes      | Text                                    |
-| `label`  | no       | Text, the title                         |
+| `label`  | no       | Text, the title. Markdown like a text attachment, with line breaks (`\n`). At most 500 characters are shown. |
 | `attachments` | no  | List of things attached to the node, see below |
 | `meta`   | no       | Object, put anything you like in it     |
 | `parent` | no       | ID of the node that contains this one   |
@@ -44,7 +44,7 @@ The editor keeps types it does not know, whatever fields they have.
 | `id`    | yes      | Text                                              |
 | `from`  | no       | Node ID. Leave out for a free end.                |
 | `to`    | no       | Node ID. Leave out for a free end.                |
-| `label` | no       | Text                                              |
+| `label` | no       | Text, one short line. At most 30 characters are shown. |
 | `meta`  | no       | Object                                            |
 | `arrow` | no       | `"both"`, `"tail"` (points to `from` only) or `"none"`. Without it, points to `to`. |
 | `parent`| no       | Only for lines with a free end, see below.        |
