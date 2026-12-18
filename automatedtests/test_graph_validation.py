@@ -42,6 +42,12 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["version"] = 2
         self.assert_error("version")
 
+    def test_copied_selection(self) -> None:
+        """Text copied in the editor and saved as a file is recognized."""
+
+        self.graph = {"flowgraph": "clip", "source": "graph.json", "nodes": [], "connectors": []}
+        self.assert_error("copied selection")
+
     def test_missing_list(self) -> None:
         """A file without connectors is reported."""
 

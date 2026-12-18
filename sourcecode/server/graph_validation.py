@@ -8,6 +8,7 @@ The format itself is written down in sourcecode/editor/file_format.md.
 import math
 
 FORMAT_VERSION = 1
+CLIP_MARK = "clip"
 ARROW_VALUES = ("both", "tail", "none")
 SIDE_VALUES = ("top", "right", "bottom", "left")
 
@@ -46,6 +47,11 @@ def _find_top_errors(graph: object) -> list[str]:
 
     if not isinstance(graph, dict):
         return ["The file must contain a JSON object."]
+
+    # The editor's copy command makes text that looks a lot like a graph file.
+    if graph.get("flowgraph") == CLIP_MARK:
+        return ["This is a copied selection, not a graph file. "
+                "To use it, choose New and paste it into the empty graph."]
 
     errors = _find_unknown_fields("The file", graph, TOP_FIELDS)
 
