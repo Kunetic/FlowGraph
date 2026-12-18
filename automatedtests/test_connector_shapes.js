@@ -71,3 +71,23 @@ test("a chosen side still sets where a line with control points leaves", () => {
   const [, , firstControlY] = shape.path.match(/C (\S+) (\S+),/);
   assert.ok(Number(firstControlY) < 0, shape.path);
 });
+
+test("the label of a line with control points is halfway along its real length", () => {
+  // A short first stretch and a long second one: halfway is well past the point.
+  const via = [{ x: 120, y: 25 }];
+  const line = { id: "x", from: "a", to: "c", label: "go", arrow: "none", via };
+  const [shape] = shapeConnectors([line], boxes);
+  const half = shape.pointAt(0.5);
+
+  assert.deepEqual({ x: shape.labelX, y: shape.labelY }, half);
+  assert.ok(Math.hypot(half.x - 120, half.y - 25) > 60, JSON.stringify(half));
+});
+
+test("measured along its length, a straight run of points is split evenly", () => {
+  const via = [{ x: 150, y: 25 }, { x: 160, y: 25 }];
+  const [shape] = shapeConnectors([{ id: "x", from: "a", to: "b", arrow: "none", via }], boxes);
+
+  // From x 100 to x 300 along the middle: a quarter of the way is at x 150.
+  assert.ok(Math.abs(shape.pointAt(0.25).x - 150) < 1, JSON.stringify(shape.pointAt(0.25)));
+  assert.ok(Math.abs(shape.pointAt(0.5).x - 200) < 1, JSON.stringify(shape.pointAt(0.5)));
+});

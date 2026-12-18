@@ -12,6 +12,8 @@ import { spreadLabels } from "./label_layout.js";
 
 const PARALLEL_SPACING = 18;
 const LOOP_SIZE = 30;
+// How many straight steps each curve piece is measured in.
+const MEASURE_STEPS = 24;
 
 /** Length of an arrow tip. The line stops this far short of an end that has one. */
 export const ARROW_LENGTH = 10;
@@ -102,13 +104,38 @@ function shapeThroughPoints(connector, boxes, ends = {}) {
   const pieces = stops.slice(1).map((stop, index) => joinSmoothly(stops, index, headings));
   const shape = bend(connector, pieces);
 
-  // The label goes in the middle of the longest piece, clear of the control points.
-  const longest = pieces.reduce((best, piece) => (
-    findGap(piece.start, piece.end) > findGap(best.start, best.end) ? piece : best
-  ));
-  const middle = findPoint([longest], 0.5);
+  // The label goes halfway along the real length of the line, wherever the points are.
+  const pointAt = measureAlong(pieces);
+  const middle = pointAt(0.5);
 
-  return { ...shape, labelX: middle.x, labelY: middle.y };
+  return { ...shape, labelX: middle.x, labelY: middle.y, pointAt };
+}
+
+/**
+ * Make a function that finds the spot a share of the way along curve pieces, by their length.
+ * Each piece is measured in small straight steps, which is close enough for placing labels.
+ */
+function measureAlong(pieces) {
+  const samples = [{ ...pieces[0].start, distance: 0 }];
+  for (const piece of pieces) {
+    for (let step = 1; step <= MEASURE_STEPS; step += 1) {
+      const point = findPoint([piece], step / MEASURE_STEPS);
+      const distance = samples.at(-1).distance + findGap(samples.at(-1), point);
+      samples.push({ ...point, distance });
+    }
+  }
+  const total = samples.at(-1).distance;
+
+  // Find the step that holds the spot, and the spot within that step.
+  return (share) => {
+    const wanted = share * total;
+    const found = samples.findIndex((sample) => sample.distance >= wanted);
+    const index = found === -1 ? samples.length - 1 : Math.max(1, found);
+    const [before, after] = [samples[index - 1], samples[index]];
+    const part = (wanted - before.distance) / ((after.distance - before.distance) || 1);
+
+    return { x: before.x + (after.x - before.x) * part, y: before.y + (after.y - before.y) * part };
+  };
 }
 
 /** The Bezier curve from one stop to the next, bending smoothly through the stops around it. */
