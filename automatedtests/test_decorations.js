@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { addTextBox, removeAttachment, setText } from "../sourcecode/editor/decorations.js";
+import {
+  addTextBox, moveAttachment, removeAttachment, setText,
+} from "../sourcecode/editor/decorations.js";
 import { findIconRowWidth, placeIcons } from "../sourcecode/editor/icon_layout.js";
 import { buildView } from "../sourcecode/editor/view_builder.js";
 
@@ -22,6 +24,22 @@ test("text is stored in the chosen box, and empty text left out", () => {
   assert.equal(setText(written, "a", 2, "Hello"), written);
   assert.deepEqual(setText(written, "a", 2, "  ").nodes[0], added.nodes[0]);
   assert.equal(setText(written, "a", 0, "not a text box"), written);
+});
+
+test("an attachment can be moved to the end of another node's list", () => {
+  const two = { nodes: [...added.nodes, { id: "b", attachments: [{ type: "text", text: "B" }] }] };
+  const moved = moveAttachment(two, "a", 0, "b");
+
+  assert.deepEqual(moved.nodes[0].attachments, [{ type: "text" }, { type: "text" }]);
+  assert.deepEqual(moved.nodes[1].attachments, [{ type: "text", text: "B" }, other]);
+});
+
+test("an attachment stays put on its own node, a missing node or a missing place", () => {
+  const two = { nodes: [...graph.nodes, { id: "b" }] };
+
+  assert.equal(moveAttachment(two, "a", 0, "a"), two);
+  assert.equal(moveAttachment(two, "a", 0, "nowhere"), two);
+  assert.equal(moveAttachment(two, "a", 5, "b"), two);
 });
 
 test("removing attachments ends with a plain node", () => {

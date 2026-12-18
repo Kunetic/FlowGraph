@@ -52,6 +52,27 @@ export function removeAttachment(graph, nodeId, index) {
     : list.toSpliced(index, 1)));
 }
 
+/**
+ * Take an attachment off one node and add it to the end of another node's list.
+ *
+ * @param {object} graph The graph before the change.
+ * @param {string} fromNodeId The node it is on now.
+ * @param {number} index Its place in that node's list.
+ * @param {string} toNodeId The node to put it on.
+ * @returns {object} The changed graph, or the same one if it cannot be moved there.
+ */
+export function moveAttachment(graph, fromNodeId, index, toNodeId) {
+  const item = graph.nodes.find((node) => node.id === fromNodeId)?.attachments?.[index];
+  const hasTarget = graph.nodes.some((node) => node.id === toNodeId);
+  if (item === undefined || !hasTarget || fromNodeId === toNodeId) {
+    return graph;
+  }
+
+  const taken = removeAttachment(graph, fromNodeId, index);
+
+  return changeNode(taken, toNodeId, (list) => [...list, item]);
+}
+
 /** Give one node a new attachment list. change() returns null to leave the graph alone. */
 function changeNode(graph, nodeId, change) {
   const node = graph.nodes.find((item) => item.id === nodeId);

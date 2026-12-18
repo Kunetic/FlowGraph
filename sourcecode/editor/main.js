@@ -123,6 +123,8 @@ function connectMouse({ viewport, canvas, actions, drags, menus, labelEditor, de
     onOpen: (id) => actions.open(id),
     onJump: (stubId) => actions.jumpTo(stubId),
     onSelectIcon: (id, index) => actions.selectIcon(id, index),
+    onIconDrag: (id, index, x, y) => drags.previewIconMove(id, index, x, y),
+    onIconDrop: (id, index, x, y) => drags.keepIconMove(id, index, x, y),
     onContextMenu: (...where) => menus.showMenu(...where),
     onPan: (dx, dy) => viewport.pan(dx, dy),
     onZoom: (clientX, clientY, factor) => {

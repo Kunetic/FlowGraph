@@ -158,6 +158,29 @@ export class CanvasView {
     return new Map(this.#view.nodes.map((node) => [node.id, this.#boxes.get(node.id)]));
   }
 
+  /**
+   * Show a decoration's icon centered on a point while it is dragged.
+   *
+   * @param {string} nodeId The node it is on.
+   * @param {number} index Its place in the node's list.
+   * @param {{x: number, y: number}} point Where it is, on the drawing.
+   */
+  moveIcon(nodeId, index, point) {
+    const node = this.#svg.querySelector(`[data-id="${CSS.escape(nodeId)}"]`);
+    const icon = node?.querySelector(`.icon[data-index="${index}"]`);
+    if (icon === null || icon === undefined) {
+      return;
+    }
+
+    // The node goes on top, so the icon is not hidden behind other nodes.
+    const square = icon.querySelector("rect");
+    const size = Number(square.getAttribute("width"));
+    const dx = point.x - Number(square.getAttribute("x")) - size / 2;
+    const dy = point.y - Number(square.getAttribute("y")) - size / 2;
+    icon.setAttribute("transform", `translate(${dx} ${dy})`);
+    this.#svg.append(node);
+  }
+
   /** Highlight where a dragged line end would attach. */
   markDropTarget(boxId) {
     markDropTarget(this.#svg, boxId);

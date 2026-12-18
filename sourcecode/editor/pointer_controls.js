@@ -25,7 +25,8 @@ const IS_MAC = navigator.platform.startsWith("Mac");
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
  *     onCancel() drops it, onClickLabel(id) renames a node,
  *     onDoubleClick(id, isOnLabel) renames or opens, onJump(stubId) goes to an outside node,
- *     onSelectIcon(id, index) selects a decoration,
+ *     onSelectIcon(id, index) selects a decoration, onIconDrag(id, index, x, y) shows it
+ *     being carried to another node, and onIconDrop(id, index, x, y) puts it there,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
  *     onContextMenu(id, x, y) shows the right click menu,
  *     and onZoom(clientX, clientY, factor) zooms.
@@ -129,11 +130,10 @@ function startDrag(event, id, actions) {
     return;
   }
 
-  // A click on an icon selects just the icon. Dragging it moves the node.
+  // A click on an icon selects just the icon. Dragging it carries it to another node.
   const index = findIconIndex(event);
   if (index !== undefined) {
-    const click = () => actions.onSelectIcon(id, index);
-    followNodeDrag(event, actions.getBoxes().get(id), actions, click);
+    followIconDrag(event, id, index, actions);
     return;
   }
 
@@ -204,6 +204,16 @@ function followNodeDrag(start, box, actions, click) {
     drop: (event) => actions.onDrop(box.id, positionFor(event), event.clientX, event.clientY),
     cancel: () => actions.onCancel(),
     click,
+  });
+}
+
+/** Carry a decoration's icon along with the mouse. Without movement it is selected. */
+function followIconDrag(start, id, index, actions) {
+  followDrag(start, {
+    move: (event) => actions.onIconDrag(id, index, event.clientX, event.clientY),
+    drop: (event) => actions.onIconDrop(id, index, event.clientX, event.clientY),
+    cancel: () => actions.onCancel(),
+    click: () => actions.onSelectIcon(id, index),
   });
 }
 

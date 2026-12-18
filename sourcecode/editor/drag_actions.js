@@ -2,6 +2,7 @@
 
 import { findDropLevel, markDropLevel } from "./breadcrumb.js";
 import { resizeBox } from "./box_resize.js";
+import { moveAttachment } from "./decorations.js";
 import { findItem, moveNodes, resizeNode, setEnd } from "./graph_edits.js";
 import { moveNodesIntoNode } from "./nesting_edits.js";
 import { moveOutsideNode } from "./outside_positions.js";
@@ -106,6 +107,31 @@ export class DragActions {
       this.#store.apply(setEnd(this.#store.graph, connectorId, end, target, viewId, shown));
     }
     this.#canvas.render(this.#store.graph);
+  }
+
+  /** Show a decoration's icon under the mouse, and the node it would be put on. */
+  previewIconMove(nodeId, index, clientX, clientY) {
+    const point = this.#viewport.toDrawing(clientX, clientY);
+    const target = this.#canvas.findNodeAt(point, new Set([nodeId]));
+
+    this.#canvas.moveIcon(nodeId, index, point);
+    this.#canvas.markDropTarget(target?.id ?? null);
+  }
+
+  /** Put a dragged decoration on the node it was dropped on, and select it there. */
+  keepIconMove(nodeId, index, clientX, clientY) {
+    const point = this.#viewport.toDrawing(clientX, clientY);
+    const target = this.#canvas.findNodeAt(point, new Set([nodeId]));
+    if (target === undefined) {
+      this.#canvas.render(this.#store.graph);
+      return;
+    }
+
+    // Selecting nothing first closes its text panel while the panel's place is still right.
+    this.#canvas.select([]);
+    this.#store.apply(moveAttachment(this.#store.graph, nodeId, index, target.id));
+    const { attachments } = findItem(this.#store.graph, target.id);
+    this.#canvas.selectIcon(target.id, attachments.length - 1);
   }
 
   /** Forget a drag that was interrupted. */
