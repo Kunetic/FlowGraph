@@ -1,6 +1,7 @@
 // Starts the editor and connects its parts.
 // The graph itself lives in the GraphStore. The page only displays it.
 
+import { ArrowPanel } from "./arrow_panel.js";
 import { CanvasActions } from "./canvas_actions.js";
 import { CanvasView } from "./canvas_view.js";
 import { ClipboardActions } from "./clipboard_actions.js";
@@ -54,12 +55,21 @@ function createParts(report) {
     canvas.render(store.graph);
     topBar.setUnsaved(store.hasUnsavedChanges);
     details.refresh();
+    arrows.refresh();
   });
   const details = new DetailPanel(element("details"), store, () => canvas.select([]));
-  // The panel is open exactly while a decoration is selected.
-  canvas.watchIcon((icon) => (icon === null
-    ? details.close()
-    : details.show(icon.nodeId, icon.index)));
+  const arrows = new ArrowPanel(element("arrows"), store, () => canvas.selectedIds);
+
+  // The text panel is open exactly while a decoration is selected.
+  // The arrow panel is open while a line is selected.
+  canvas.watchSelection((icon) => {
+    if (icon === null) {
+      details.close();
+    } else {
+      details.show(icon.nodeId, icon.index);
+    }
+    arrows.refresh();
+  });
   const labelEditor = new LabelEditor(element("label-editor"), (id, label) => {
     actions.rename(id, label);
   });

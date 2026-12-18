@@ -18,7 +18,7 @@ export class CanvasView {
   // Where nodes without a saved position were first put, by level.
   // This keeps them still while you edit a level that was arranged automatically.
   #firstPlaces = new Map();
-  #iconListener = () => {};
+  #selectionListener = () => {};
   // Lines from inside closed boxes. Kept in the browser, as it is a view choice.
   #showSummaries = localStorage.getItem(SUMMARIES_KEY) !== "false";
 
@@ -136,9 +136,9 @@ export class CanvasView {
     this.#changeSelection(new Set(), { nodeId, index });
   }
 
-  /** Call a function with the selected decoration, or null, when the selection changes. */
-  watchIcon(listener) {
-    this.#iconListener = listener;
+  /** Call a function with the selected decoration, or null, whenever the selection changes. */
+  watchSelection(listener) {
+    this.#selectionListener = listener;
   }
 
   /** List the nodes, stubs and connectors that are completely inside a rectangle of the window. */
@@ -209,6 +209,6 @@ export class CanvasView {
     this.#selectedIds = ids;
     this.#selectedIcon = icon;
     markSelected(this.#svg, ids, icon);
-    this.#iconListener(icon);
+    this.#selectionListener(icon);
   }
 }

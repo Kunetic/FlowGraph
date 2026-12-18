@@ -4,15 +4,12 @@ let openMenu = null;
 
 /**
  * Show a menu at a position in the window. It closes when you click elsewhere, press Escape or
- * pick something, unless that choice has "keepOpen".
+ * pick something.
  *
  * @param {number} x
  * @param {number} y
- * @param {() => object[]} listItems Gives the items from top to bottom. It is asked again
- *     after a choice that keeps the menu open. Each item is one of:
- *     {label, run, checked?}, a choice, shown as a checkbox if it has "checked",
- *     {heading}, a title for what follows,
- *     or {choices: [{label, name, checked, run}]}, a row where one button is marked.
+ * @param {() => object[]} listItems Gives the choices from top to bottom.
+ *     Each is {label, run, checked?}, shown as a checkbox if it has "checked".
  */
 export function showContextMenu(x, y, listItems) {
   openMenu?.close();
@@ -20,8 +17,7 @@ export function showContextMenu(x, y, listItems) {
   const list = document.createElement("ul");
   list.id = "context-menu";
   list.className = "popup-menu";
-  const fill = () => list.replaceChildren(...listItems().map((item) => createItem(item, fill)));
-  fill();
+  list.append(...listItems().map((item) => createItem(item)));
   document.body.append(list);
 
   // Keep the whole menu inside the window.
@@ -31,48 +27,24 @@ export function showContextMenu(x, y, listItems) {
   openMenu = watchForClose(list);
 }
 
-/** Make one line of the menu. */
-function createItem(entry, refresh) {
-  const { heading, choices } = entry;
-  const item = document.createElement("li");
-  if (heading !== undefined) {
-    item.className = "heading";
-    item.textContent = heading;
-  } else if (choices !== undefined) {
-    item.className = "choices";
-    item.append(...choices.map((choice) => createButton(choice, "menuitemradio", refresh)));
-  } else {
-    item.append(createButton(entry, "menuitemcheckbox", refresh));
-  }
-
-  return item;
-}
-
-/** Make a button that does its job, then updates or closes the menu. */
-function createButton({ label, name, run, checked, keepOpen }, role, refresh) {
+/** Make one line of the menu, with a button that closes the menu and does its job. */
+function createItem({ label, run, checked }) {
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = label;
   if (checked !== undefined) {
-    button.setAttribute("role", role);
+    button.setAttribute("role", "menuitemcheckbox");
     button.setAttribute("aria-checked", String(checked));
   }
-  // A short label, such as an arrow, needs a full name.
-  if (name !== undefined) {
-    button.title = name;
-    button.setAttribute("aria-label", name);
-  }
   button.addEventListener("click", () => {
-    if (keepOpen) {
-      run();
-      refresh();
-    } else {
-      openMenu.close();
-      run();
-    }
+    openMenu.close();
+    run();
   });
 
-  return button;
+  const item = document.createElement("li");
+  item.append(button);
+
+  return item;
 }
 
 /** Close the menu on a click elsewhere, Escape, a shortcut, scrolling, resizing or leaving. */

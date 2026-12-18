@@ -33,6 +33,28 @@
     <hr>
     <button type="button" data-kind="text">Text</button>
   </div>
+  <!-- Each side icon shows which way the line runs at that end. -->
+  <aside id="arrows" aria-label="Arrow" hidden>
+    <div class="title">Arrow</div>
+    <div class="heading">Head</div>
+    <button type="button" role="checkbox" data-end="to">Arrow head</button>
+    <div class="choices" role="group" aria-label="Head side">
+      <button type="button" role="radio" data-end="to" data-side="" title="Automatic">Auto</button>
+      <button type="button" role="radio" data-end="to" data-side="top" title="Top side" aria-label="Top side">↓</button>
+      <button type="button" role="radio" data-end="to" data-side="right" title="Right side" aria-label="Right side">←</button>
+      <button type="button" role="radio" data-end="to" data-side="bottom" title="Bottom side" aria-label="Bottom side">↑</button>
+      <button type="button" role="radio" data-end="to" data-side="left" title="Left side" aria-label="Left side">→</button>
+    </div>
+    <div class="heading">Tail</div>
+    <button type="button" role="checkbox" data-end="from">Arrow tail</button>
+    <div class="choices" role="group" aria-label="Tail side">
+      <button type="button" role="radio" data-end="from" data-side="" title="Automatic">Auto</button>
+      <button type="button" role="radio" data-end="from" data-side="top" title="Top side" aria-label="Top side">↑</button>
+      <button type="button" role="radio" data-end="from" data-side="right" title="Right side" aria-label="Right side">→</button>
+      <button type="button" role="radio" data-end="from" data-side="bottom" title="Bottom side" aria-label="Bottom side">↓</button>
+      <button type="button" role="radio" data-end="from" data-side="left" title="Left side" aria-label="Left side">←</button>
+    </div>
+  </aside>
   <aside id="details" aria-label="Text box" hidden>
     <div class="title">
       <span data-part="name"></span>

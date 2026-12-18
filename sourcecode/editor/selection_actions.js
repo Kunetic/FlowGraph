@@ -1,20 +1,14 @@
 // What the right click menu offers for the selected items.
 
-import { hasArrow } from "./arrows.js";
 import { layoutNodes } from "./auto_layout.js";
 import { showContextMenu } from "./context_menu.js";
 import { removeAttachment } from "./decorations.js";
-import { arrangeLevel, findItem, setArrow, setLabel, setSide } from "./graph_edits.js";
+import { arrangeLevel, findItem, setLabel } from "./graph_edits.js";
 import { groupNodes, unpackNode } from "./nesting_edits.js";
 import { placeNodes } from "./node_placement.js";
 import { buildView } from "./view_builder.js";
 
 const GROUP_LABEL = "Label";
-const LINE_ENDS = [["Head", "Arrow head", "to"], ["Tail", "Arrow tail", "from"]];
-const SIDE_CHOICES = [
-  [null, "Auto", "Automatic"], ["top", "↑", "Top side"], ["right", "→", "Right side"],
-  ["bottom", "↓", "Bottom side"], ["left", "←", "Left side"],
-];
 
 export class SelectionActions {
   #store;
@@ -69,7 +63,7 @@ export class SelectionActions {
     const selected = [...this.#canvas.selectedIds];
     const nodeIds = this.#canvas.view.nodes.map((node) => node.id)
       .filter((id) => selected.includes(id));
-    const items = this.#listArrowItems(selected);
+    const items = [];
 
     if (nodeIds.length > 0) {
       items.push({ label: "Group into new node", run: () => this.#group(nodeIds) });
@@ -120,40 +114,6 @@ export class SelectionActions {
     const run = () => this.#store.apply(removeAttachment(this.#store.graph, nodeId, index));
 
     return { label: type === "text" ? "Remove text" : "Remove", run };
-  }
-
-  /** For each end of the selected lines: its arrow tip and the side it attaches to. */
-  #listArrowItems(selected) {
-    const lines = this.#store.graph.connectors.filter((line) => selected.includes(line.id));
-    if (lines.length === 0) {
-      return [];
-    }
-    const ids = lines.map((line) => line.id);
-
-    return LINE_ENDS.flatMap(([heading, tipLabel, end]) => [
-      { heading },
-      this.#makeTipItem(lines, ids, { label: tipLabel, end }),
-      { choices: this.#listSideChoices(lines, ids, end) },
-    ]);
-  }
-
-  /** A checkbox for an arrow tip. It is checked when every selected line has that tip. */
-  #makeTipItem(lines, ids, { label, end }) {
-    const checked = lines.every((line) => hasArrow(line, end));
-    const run = () => this.#store.apply(setArrow(this.#store.graph, ids, end, !checked));
-
-    return { label, checked, run, keepOpen: true };
-  }
-
-  /** One button per side. The one that every selected line uses is marked. */
-  #listSideChoices(lines, ids, end) {
-    return SIDE_CHOICES.map(([side, label, name]) => ({
-      label,
-      name,
-      checked: lines.every((line) => (line[`${end}Side`] ?? null) === side),
-      keepOpen: true,
-      run: () => this.#store.apply(setSide(this.#store.graph, ids, end, side)),
-    }));
   }
 
   /** Move a node's contents up next to it, keeping how they are arranged. */
