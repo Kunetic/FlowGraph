@@ -35,7 +35,7 @@ function measureNow(text, maxWidth) {
     document.body.append(ruler);
   }
   ruler.style.maxWidth = `${maxWidth}px`;
-  showMarkdown(ruler, text);
+  showMarkdown(ruler, text, { keepBlankLines: true });
   const area = ruler.getBoundingClientRect();
 
   return { width: Math.ceil(area.width), height: Math.ceil(area.height) };

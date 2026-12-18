@@ -51,3 +51,9 @@ test("the plain text of a label is its first line without Markdown signs", () =>
   assert.equal(toPlainText("[site](https://example.com) here"), "site here");
   assert.equal(toPlainText(""), "");
 });
+
+test("each block knows how many blank lines came right before it", () => {
+  const blocks = parseMarkdown("\n\nfirst\n\n\nsecond\n# Title\n\n- item\n\n");
+
+  assert.deepEqual(blocks.map((block) => block.blankLinesBefore), [0, 2, 0, 1]);
+});

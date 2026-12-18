@@ -157,7 +157,7 @@ function createNodeLabel(content, { x, y, width, height }) {
   const label = document.createElementNS(HTML_NAMESPACE, "div");
   label.className = "node-label";
   label.setAttribute("data-label", "");
-  showMarkdown(label, content);
+  showMarkdown(label, content, { keepBlankLines: true });
 
   frame.append(label);
   area.append(frame);

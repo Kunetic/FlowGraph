@@ -12,7 +12,8 @@ const SAFE_ADDRESS = /^(https?:|mailto:)/i;
  * Split a text into blocks.
  *
  * @param {string} text Markdown.
- * @returns {object[]} Blocks with a type: "heading", "list", "code" or "paragraph".
+ * @returns {object[]} Blocks with a type: "heading", "list", "code" or "paragraph",
+ *     and blankLinesBefore: how many blank lines came right before it.
  */
 export function parseMarkdown(text) {
   const lines = text.split(/\r?\n/);
@@ -34,8 +35,25 @@ export function parseMarkdown(text) {
     }
   }
 
-  // Blank lines were only there to keep blocks apart.
-  return blocks.filter((block) => block !== null);
+  return countBlankLines(blocks);
+}
+
+/** Replace the marks for blank lines by a count on the block after them. */
+function countBlankLines(blocks) {
+  const counted = [];
+  let blankLines = 0;
+
+  // Blank lines at the very start or end are not counted.
+  for (const block of blocks) {
+    if (block === null) {
+      blankLines += 1;
+    } else {
+      counted.push({ ...block, blankLinesBefore: counted.length > 0 ? blankLines : 0 });
+      blankLines = 0;
+    }
+  }
+
+  return counted;
 }
 
 /** Take the lines up to the closing fence. */

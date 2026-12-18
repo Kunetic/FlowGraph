@@ -3,15 +3,28 @@
 import { parseMarkdown } from "./markdown.js";
 
 const SPAN_TAGS = { code: "code", bold: "strong", italic: "em", link: "a" };
+// The height of one line of text, as a share of the font size.
+const LINE_HEIGHT = 1.3;
 
 /**
  * Replace an element's contents with formatted text.
  *
  * @param {HTMLElement} element Where to show it.
  * @param {string} text Markdown.
+ * @param {{keepBlankLines?: boolean}} [options] keepBlankLines leaves an empty line of space
+ *     for each blank line, as in node labels. Otherwise the style sheet spaces the blocks.
  */
-export function showMarkdown(element, text) {
-  element.replaceChildren(...parseMarkdown(text).map(createBlock));
+export function showMarkdown(element, text, { keepBlankLines = false } = {}) {
+  const blocks = parseMarkdown(text);
+  const elements = blocks.map(createBlock);
+
+  if (keepBlankLines) {
+    blocks.forEach(({ blankLinesBefore }, index) => {
+      elements[index].style.marginTop = `${blankLinesBefore * LINE_HEIGHT}em`;
+    });
+  }
+
+  element.replaceChildren(...elements);
 }
 
 /** Make the element for one block. */
