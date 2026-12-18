@@ -91,7 +91,7 @@ def _find_content_errors(graph: dict) -> list[str]:
     for number, connector in enumerate(graph["connectors"], start=1):
         errors += _find_connector_errors(f"Connector {number}", connector)
 
-    # A position belongs to a node, or to the free ends of a connector.
+    # A position belongs to a node, or to the free ends and control points of a connector.
     node_ids = [n.get("id") for n in graph["nodes"] if isinstance(n, dict)]
     connector_ids = [c.get("id") for c in graph["connectors"] if isinstance(c, dict)]
     for item_id, position in graph.get("layout", {}).items():
@@ -145,18 +145,27 @@ def _find_connector_errors(name: str, connector: object) -> list[str]:
 
 
 def _find_free_end_errors(name: str, entry: object) -> list[str]:
-    """Check the saved positions of a connector's free ends."""
+    """Check the saved positions of a connector's free ends and control points."""
 
     if not isinstance(entry, dict):
         return [f"{name} must be an object."]
 
-    errors = _find_unknown_fields(name, entry, CONNECTOR_ENDS)
+    errors = _find_unknown_fields(name, entry, (*CONNECTOR_ENDS, "via"))
 
     # Each saved end is a point.
     for end in CONNECTOR_ENDS:
         if end in entry:
             point_name = f"{name}, \"{end}\","
             errors += _find_item_errors(point_name, entry[end], POSITION_FIELDS, ("x", "y"))
+
+    # The control points the line passes through are a list of points.
+    if "via" not in entry:
+        return errors
+    if not isinstance(entry["via"], list):
+        return errors + [f"{name}, \"via\", must be a list of points."]
+    for number, point in enumerate(entry["via"], start=1):
+        point_name = f"{name}, control point {number},"
+        errors += _find_item_errors(point_name, point, POSITION_FIELDS, ("x", "y"))
 
     return errors
 

@@ -83,6 +83,20 @@ class GraphValidationTest(unittest.TestCase):
         self.graph["layout"]["c1"] = {"to": {"x": 1}}
         self.assert_error("missing \"y\"")
 
+    def test_control_points_are_allowed(self) -> None:
+        """A line may pass through control points."""
+
+        self.graph["layout"]["c1"] = {"via": [{"x": 1, "y": 2}, {"x": 3, "y": 4}]}
+        self.assertEqual(find_graph_errors(self.graph), [])
+
+    def test_bad_control_points(self) -> None:
+        """Control points are a list of proper points."""
+
+        self.graph["layout"]["c1"] = {"via": {"x": 1, "y": 2}}
+        self.assert_error("must be a list of points")
+        self.graph["layout"]["c1"] = {"via": [{"x": 1}]}
+        self.assert_error("control point 1, is missing \"y\"")
+
     def test_parent_on_attached_connector(self) -> None:
         """A line with both ends attached has no level of its own."""
 

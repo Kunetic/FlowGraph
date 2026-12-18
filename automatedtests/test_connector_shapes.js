@@ -40,3 +40,34 @@ test("the line stops at the base of an arrow tip", () => {
   assert.equal(one, "M 100 25 L 290 25");
   assert.equal(both, "M 110 25 L 290 25");
 });
+
+test("a line with control points is a curve through each of them", () => {
+  const via = [{ x: 200, y: 150 }, { x: 250, y: 100 }];
+  const [shape] = shapeConnectors([{ id: "x", from: "a", to: "b", arrow: "none", via }], boxes);
+
+  // One curve piece per stretch between the stops, and each piece ends on the next stop.
+  const ends = [...shape.path.matchAll(/C [^C]*?, [^C]*?, (\S+) (\S+)/g)]
+    .map((match) => ({ x: Number(match[1]), y: Number(match[2]) }));
+  assert.deepEqual(ends.slice(0, 2), via);
+  assert.equal(ends.length, 3);
+});
+
+test("the ends of a line with control points aim at the nearest point", () => {
+  const via = [{ x: 50, y: 150 }];
+  const [shape] = shapeConnectors([{ id: "x", from: "a", to: "b", via }], boxes);
+
+  // The point is right below a, so the line leaves a through its bottom.
+  assert.deepEqual(shape.start, { x: 50, y: 50 });
+  assert.ok(isOnEdge(shape.end, boxes.get("b")));
+});
+
+test("a chosen side still sets where a line with control points leaves", () => {
+  const via = [{ x: 200, y: 150 }];
+  const line = { id: "x", from: "a", to: "b", fromSide: "top", arrow: "none", via };
+  const [shape] = shapeConnectors([line], boxes);
+
+  assert.equal(shape.start.y, 0);
+  // The first bend pulls straight up, out of the top.
+  const [, , firstControlY] = shape.path.match(/C (\S+) (\S+),/);
+  assert.ok(Number(firstControlY) < 0, shape.path);
+});

@@ -166,3 +166,13 @@ test("a pasted line between two stubs keeps only its tail attached", () => {
   assert.equal(lineOf(result, "c1").to, undefined);
   assert.equal(lineOf(result, "c1").parent, "c");
 });
+
+test("a copied line brings its control points, moved like the rest", () => {
+  const curved = { ...linkGraph, layout: { toB: { via: [{ x: 100, y: 100 }] } } };
+  const clip = parseClip(JSON.stringify(
+    makeClip(curved, new Set(["toB"]), { ...linkShown, links: [] }),
+  ));
+  const result = pasteClip(curved, clip, { ...where, level: "a", outsideIds: ["b"] });
+
+  assert.deepEqual(result.graph.layout.c1.via, [{ x: 110, y: 120 }]);
+});

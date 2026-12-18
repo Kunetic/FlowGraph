@@ -16,6 +16,9 @@ export class CanvasView {
   #boxes = new Map();
   #selectedIds = new Set();
   #selectedIcon = null;
+  #selectedControl = null;
+  // The lines as last drawn, by ID.
+  #shapes = new Map();
   // Where nodes without a saved position were first put, by level.
   // This keeps them still while you edit a level that was arranged automatically.
   #firstPlaces = new Map();
@@ -50,6 +53,11 @@ export class CanvasView {
   /** The selected decoration as {nodeId, index}, or null. */
   get selectedIcon() {
     return this.#selectedIcon;
+  }
+
+  /** The selected control point as {lineId, index}, or null. Its line is selected too. */
+  get selectedControl() {
+    return this.#selectedControl;
   }
 
   /** Whether lines from inside closed boxes are shown. */
@@ -87,6 +95,13 @@ export class CanvasView {
       this.select([]);
     }
 
+    // So may a selected control point.
+    const control = this.#selectedControl;
+    const line = this.#view.connectors.find((item) => item.id === control?.lineId);
+    if (control !== null && (line?.via?.length ?? 0) <= control.index) {
+      this.select([...this.#selectedIds]);
+    }
+
     // So may a selected node, stub or line.
     const shown = new Set([...this.#boxes.keys(), ...this.#view.connectors.map(({ id }) => id)]);
     if ([...this.#selectedIds].some((id) => !shown.has(id))) {
@@ -112,9 +127,27 @@ export class CanvasView {
 
   /** Draw given lines and boxes, such as a preview while dragging. */
   draw(connectors, boxes) {
-    drawGraph(this.#svg, connectors, boxes, {
-      selectedIds: this.#selectedIds, selectedIcon: this.#selectedIcon,
+    const shapes = drawGraph(this.#svg, connectors, boxes, {
+      selectedIds: this.#selectedIds,
+      selectedIcon: this.#selectedIcon,
+      selectedControl: this.#selectedControl,
     });
+    this.#shapes = new Map(shapes.map((shape) => [shape.connector.id, shape]));
+  }
+
+  /**
+   * The points a line passes as it is drawn: its start, its control points and its end.
+   *
+   * @param {string} lineId The line.
+   * @returns {{x: number, y: number}[]} Empty if the line is not on screen.
+   */
+  findLineStops(lineId) {
+    const shape = this.#shapes.get(lineId);
+    if (shape === undefined) {
+      return [];
+    }
+
+    return [shape.start, ...(shape.connector.via ?? []), shape.end];
   }
 
   /** Move to the remembered spot for this level. Call after render() when the level changed. */
@@ -135,6 +168,11 @@ export class CanvasView {
   /** Select one decoration of a node, and nothing else. */
   selectIcon(nodeId, index) {
     this.#changeSelection(new Set(), { nodeId, index });
+  }
+
+  /** Select one control point of a line, and the line with it. */
+  selectControl(lineId, index) {
+    this.#changeSelection(new Set([lineId]), null, { lineId, index });
   }
 
   /** Call a function with the selected decoration, or null, whenever the selection changes. */
@@ -229,10 +267,11 @@ export class CanvasView {
   }
 
   /** Keep and show a new selection. */
-  #changeSelection(ids, icon) {
+  #changeSelection(ids, icon, control = null) {
     this.#selectedIds = ids;
     this.#selectedIcon = icon;
-    markSelected(this.#svg, ids, icon);
+    this.#selectedControl = control;
+    markSelected(this.#svg, ids, icon, control);
     this.#selectionListener(icon);
   }
 }

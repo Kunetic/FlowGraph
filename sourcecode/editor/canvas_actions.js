@@ -1,6 +1,7 @@
 // What happens when you add, select, double-click, rename or delete on the canvas.
 
 import { buildOpenAddress } from "./breadcrumb.js";
+import { addControlPoint, findInsertIndex, removeControlPoint } from "./control_points.js";
 import { addTextBox, removeAttachment } from "./decorations.js";
 import {
   addConnector, addNode, deleteItems, findContents, findItem, setLabel,
@@ -48,6 +49,25 @@ export class CanvasActions {
   selectIcon(nodeId, index) {
     this.#labelEditor.commit();
     this.#canvas.selectIcon(nodeId, index);
+  }
+
+  /** Select one control point of a line. */
+  selectControl(lineId, index) {
+    this.#labelEditor.commit();
+    this.#canvas.selectControl(lineId, index);
+  }
+
+  /** Put a control point on a line, at a spot in the window, and select it. */
+  addControlPointAt(lineId, clientX, clientY) {
+    const point = this.#viewport.toDrawing(clientX, clientY);
+    const stops = this.#canvas.findLineStops(lineId);
+    if (stops.length === 0) {
+      return;
+    }
+
+    const index = findInsertIndex(stops, point);
+    this.#store.apply(addControlPoint(this.#store.graph, lineId, index, point));
+    this.#canvas.selectControl(lineId, index);
   }
 
   /** Add a node or connector to the selection, or take it out. */
@@ -129,6 +149,14 @@ export class CanvasActions {
 
   /** Delete what is selected. Nodes with other nodes inside ask first. */
   deleteSelected() {
+    // A selected control point goes on its own. Its line stays selected.
+    const control = this.#canvas.selectedControl;
+    if (control !== null) {
+      this.#canvas.select([control.lineId]);
+      this.#store.apply(removeControlPoint(this.#store.graph, control.lineId, control.index));
+      return;
+    }
+
     const icon = this.#canvas.selectedIcon;
     if (icon?.index === "graph") {
       this.deleteContents(icon.nodeId);
@@ -171,16 +199,18 @@ export class CanvasActions {
     }
   }
 
-  /** A label is renamed. So is a line without one. Elsewhere, a container opens. */
-  handleDoubleClick(id, isOnLabel) {
+  /** A label is renamed. Elsewhere, a line gets a control point and a container opens. */
+  handleDoubleClick(id, isOnLabel, clientX, clientY) {
     const item = findItem(this.#store.graph, id);
     if (item === undefined) {
       return;
     }
 
-    const isBareLine = item.from !== undefined && !item.label;
-    if (isOnLabel || isBareLine) {
+    const isLine = this.#store.graph.connectors.includes(item);
+    if (isOnLabel) {
       this.#editLabel(item);
+    } else if (isLine) {
+      this.addControlPointAt(id, clientX, clientY);
     } else {
       this.open(id);
     }
@@ -193,10 +223,10 @@ export class CanvasActions {
     }
   }
 
-  /** Select a node and change its label, with the typing cursor at the end. */
-  editLabel(nodeId) {
-    this.select(nodeId);
-    this.#editLabel(findItem(this.#store.graph, nodeId));
+  /** Select a node or line and change its label, with the typing cursor at the end. */
+  editLabel(itemId) {
+    this.select(itemId);
+    this.#editLabel(findItem(this.#store.graph, itemId));
   }
 
   /** Go to the level of the node that an outside box stands for, and select it. */

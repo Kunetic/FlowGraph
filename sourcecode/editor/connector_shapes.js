@@ -1,5 +1,6 @@
 // Works out the path of each connector line between node boxes.
 // A line is straight, unless an end has to leave from a given side. Then it is a curve.
+// A line with control points is a smooth curve through them.
 // A straight line aims at the middles of its boxes, unless an end was given a spot on a side
 // that it shares with chosen ends.
 
@@ -32,13 +33,17 @@ export function shapeConnectors(connectors, boxes) {
 
   // Count how many straight lines and loops share each pair of nodes.
   const totals = new Map();
-  for (const connector of connectors.filter((line) => !points.has(line.id))) {
+  const isPaired = (line) => !points.has(line.id) && !hasControlPoints(line);
+  for (const connector of connectors.filter(isPaired)) {
     totals.set(pairKey(connector), (totals.get(pairKey(connector)) ?? 0) + 1);
   }
 
   // Give each line its own place within its pair.
   const used = new Map();
   const shapes = connectors.map((connector) => {
+    if (hasControlPoints(connector)) {
+      return { connector, ...shapeThroughPoints(connector, boxes, points.get(connector.id)) };
+    }
     if (hasChosenSide(connector)) {
       return { connector, ...shapeCurve(connector, boxes, points.get(connector.id)) };
     }
@@ -65,6 +70,89 @@ export function shapeConnectors(connectors, boxes) {
   });
 
   return spreadLabels(shapes);
+}
+
+/**
+ * True if a shown line passes through control points.
+ *
+ * @param {object} connector A line of the view.
+ * @returns {boolean}
+ */
+export function hasControlPoints(connector) {
+  return (connector.via?.length ?? 0) > 0;
+}
+
+/**
+ * Draw a smooth curve through a line's control points.
+ * An end with a chosen side leaves at a right angle to it. Other ends aim at the nearest point.
+ */
+function shapeThroughPoints(connector, boxes, ends = {}) {
+  const { via } = connector;
+  const from = boxes.get(connector.from);
+  const to = boxes.get(connector.to);
+  const start = ends.from ?? findEdgePoint(from, findCenter(from), via[0]);
+  const end = ends.to ?? findEdgePoint(to, findCenter(to), via.at(-1));
+
+  // Only a chosen side gives an end its own direction.
+  const headings = {
+    from: connector.fromSide && ends.from?.normal,
+    to: connector.toSide && ends.to?.normal && flip(ends.to.normal),
+  };
+  const stops = [start, ...via, end];
+  const pieces = stops.slice(1).map((stop, index) => joinSmoothly(stops, index, headings));
+  const shape = bend(connector, pieces);
+
+  // The label goes in the middle of the longest piece, clear of the control points.
+  const longest = pieces.reduce((best, piece) => (
+    findGap(piece.start, piece.end) > findGap(best.start, best.end) ? piece : best
+  ));
+  const middle = findPoint([longest], 0.5);
+
+  return { ...shape, labelX: middle.x, labelY: middle.y };
+}
+
+/** The Bezier curve from one stop to the next, bending smoothly through the stops around it. */
+function joinSmoothly(stops, index, headings) {
+  const start = stops[index];
+  const end = stops[index + 1];
+  const reach = findGap(start, end) / 3;
+
+  // Inside the line, a stop's direction runs from the stop before it to the stop after it.
+  const directionAt = (number) => {
+    const isFirst = number === 0;
+    const isLast = number === stops.length - 1;
+    const heading = isFirst ? headings.from : isLast && headings.to;
+    if (heading) {
+      return heading;
+    }
+    return findDirection(stops[isFirst ? 0 : number - 1], stops[isLast ? number : number + 1]);
+  };
+
+  const startDirection = directionAt(index);
+  const endDirection = directionAt(index + 1);
+  return {
+    start,
+    startControl: { x: start.x + startDirection.x * reach, y: start.y + startDirection.y * reach },
+    endControl: { x: end.x - endDirection.x * reach, y: end.y - endDirection.y * reach },
+    end,
+  };
+}
+
+/** The direction from one point to another, one long. */
+function findDirection(from, to) {
+  const gap = findGap(from, to) || 1;
+
+  return { x: (to.x - from.x) / gap, y: (to.y - from.y) / gap };
+}
+
+/** The distance between two points. */
+function findGap(from, to) {
+  return Math.hypot(to.x - from.x, to.y - from.y);
+}
+
+/** The opposite direction. */
+function flip({ x, y }) {
+  return { x: -x, y: -y };
 }
 
 /** Draw a straight line from the spots given to its ends. An end without one aims at it. */

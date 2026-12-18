@@ -148,6 +148,11 @@ body {
   fill: transparent;
 }
 
+/* A line without a label is named from its menu. A double click on it adds a control point. */
+.connector .placeholder {
+  pointer-events: none;
+}
+
 /* The cursor shows which way an edge or corner can be dragged. */
 .resize {
   fill: transparent;
@@ -184,6 +189,17 @@ body {
   fill: #ffffff;
   stroke: #1d6fd6;
   stroke-width: 2;
+}
+
+/* A control point is a smaller dot. The selected one is filled. */
+.connector.hovered .handle.control,
+.selected .handle.control {
+  fill: #ffffff;
+  stroke-width: 1.5;
+}
+
+.connector .handle.control.chosen {
+  fill: #1d6fd6;
 }
 
 /* The path reads as plain text. A button outline shows what can be clicked. */

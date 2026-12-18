@@ -61,6 +61,9 @@ Without `parent`, it is the level of the attached node, or the top level if both
 Each node entry is `"node_id": { "x": 0, "y": 0 }`.
 A connector entry holds its free ends: `"connector_id": { "to": { "x": 0, "y": 0 } }`.
 A free end without a position is placed next to the other end.
+A connector entry may also hold control points, which the line passes through in order:
+`"connector_id": { "via": [{ "x": 0, "y": 0 }, { "x": 40, "y": 20 }] }`.
+They are in the coordinates of the level the line is shown on.
 `z` is optional and meant for 3D.
 `width` and `height` are optional and hold the size of a resized node.
 

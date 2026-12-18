@@ -2,6 +2,7 @@
 
 import { layoutNodes } from "./auto_layout.js";
 import { showContextMenu } from "./context_menu.js";
+import { listControlPoints, straightenLines } from "./control_points.js";
 import { removeAttachment } from "./decorations.js";
 import { arrangeLevel, findItem, setLabel } from "./graph_edits.js";
 import { measureLabel } from "./label_measure.js";
@@ -61,9 +62,30 @@ export class SelectionActions {
       this.#actions.select(id);
     }
     // Without anything to offer, there is no menu.
-    if (this.#listItems().length > 0) {
-      showContextMenu(x, y, () => this.#listItems());
+    const listItems = () => [...this.#listLineItems(id, x, y), ...this.#listItems()];
+    if (listItems().length > 0) {
+      showContextMenu(x, y, listItems);
     }
+  }
+
+  /** The choices for the line that was right clicked, if it is the only thing selected. */
+  #listLineItems(id, x, y) {
+    const graph = this.#store.graph;
+    const isOnlyLine = graph.connectors.some((line) => line.id === id)
+      && this.#canvas.selectedIds.size === 1;
+    if (!isOnlyLine) {
+      return [];
+    }
+
+    return [
+      { label: "Edit label", run: () => this.#actions.editLabel(id) },
+      { label: "Add control point", run: () => this.#actions.addControlPointAt(id, x, y) },
+    ];
+  }
+
+  /** Take the control points off lines. */
+  #straighten(lineIds) {
+    this.#store.apply(straightenLines(this.#store.graph, lineIds));
   }
 
   /** The choices that make sense for the selection. */
@@ -75,6 +97,10 @@ export class SelectionActions {
 
     if (this.#store.graph.connectors.some((line) => selected.includes(line.id))) {
       items.push({ label: "Arrow settings", run: () => this.#arrows.open() });
+    }
+    const curvedIds = selected.filter((id) => listControlPoints(this.#store.graph, id).length > 0);
+    if (curvedIds.length > 0) {
+      items.push({ label: "Straighten line", run: () => this.#straighten(curvedIds) });
     }
     if (nodeIds.length > 0) {
       items.push({ label: "Group into new node", run: () => this.#group(nodeIds) });
@@ -107,10 +133,11 @@ export class SelectionActions {
       outside: new Map(stubs.map((stub) => [stub.nodeId, places.get(stub.id)])),
     };
     const freeLineIds = freeEnds.map((end) => end.connectorId);
+    // Control points would no longer fit the new places, so the lines go straight.
+    const curvedIds = connectors.filter((line) => line.via !== undefined).map((line) => line.id);
+    const arranged = arrangeLevel(this.#store.graph, this.#canvas.viewId, positions, freeLineIds);
 
-    this.#store.apply(
-      arrangeLevel(this.#store.graph, this.#canvas.viewId, positions, freeLineIds),
-    );
+    this.#store.apply(straightenLines(arranged, curvedIds));
     this.#canvas.fit();
   }
 

@@ -35,7 +35,9 @@ export function buildView(graph, openId, { showSummaries = true } = {}) {
     }))
     .map((node) => ({ ...node, icons: listIcons(nodesById.get(node.id), node.isContainer) }));
 
-  const { stubs, ...routes } = routeConnectors(graph.connectors, viewId, nodesById, showSummaries);
+  const { stubs, ...routes } = routeConnectors(graph.connectors, viewId, nodesById, {
+    showSummaries, layout: graph.layout ?? {},
+  });
   const places = graph.outside?.[viewId] ?? {};
   addLinkedStubs(stubs, places, viewId, nodesById);
 
@@ -67,7 +69,7 @@ function listIcons(node, isContainer) {
 }
 
 /** Choose the lines of a view, and add stubs and free ends for them. */
-function routeConnectors(connectors, viewId, nodesById, showSummaries) {
+function routeConnectors(connectors, viewId, nodesById, { showSummaries, layout }) {
   const routed = [];
   const stubs = new Map();
   const freeEnds = [];
@@ -101,6 +103,11 @@ function routeConnectors(connectors, viewId, nodesById, showSummaries) {
     }
     const label = shortenLabel(connector.label ?? "", LINE_LABEL_LIMIT);
     const shown = { ...connector, label, ...ends };
+    // Control points the line passes through, in order.
+    const via = layout[connector.id]?.via ?? [];
+    if (via.length > 0) {
+      shown.via = via;
+    }
 
     // A box that only stands for the node, such as a stub, does not have its sides.
     for (const end of ["from", "to"].filter((name) => ends[name] !== connector[name])) {

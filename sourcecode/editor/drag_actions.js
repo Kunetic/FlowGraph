@@ -2,6 +2,7 @@
 
 import { findDropLevel, markDropLevel } from "./breadcrumb.js";
 import { resizeBox } from "./box_resize.js";
+import { moveControlPoint, shiftControlPoints } from "./control_points.js";
 import { moveAttachment } from "./decorations.js";
 import { findItem, moveNodes, resizeNode, setEnd } from "./graph_edits.js";
 import { moveNodesIntoNode } from "./nesting_edits.js";
@@ -30,7 +31,14 @@ export class DragActions {
     for (const box of moved) {
       boxes.set(box.id, box);
     }
-    this.#canvas.draw(this.#canvas.view.connectors, boxes);
+
+    // Lines that move with both ends take their control points along.
+    const { lineIds, distance } = this.#findCarriedLines(nodeId, moved);
+    const shift = ({ x, y }) => ({ x: x + distance.x, y: y + distance.y });
+    const connectors = this.#canvas.view.connectors.map((line) => (lineIds.includes(line.id)
+      ? { ...line, via: line.via.map(shift) }
+      : line));
+    this.#canvas.draw(connectors, boxes);
     // A stub is only moved, never dropped into anything, nor is what moves along with it.
     if (this.#canvas.boxes.get(nodeId).side) {
       return;
@@ -53,7 +61,7 @@ export class DragActions {
     const { level, target } = box.side ? {} : this.#findDropTarget(moved, clientX, clientY);
     const parentId = level !== undefined ? level : target?.id;
     this.#store.apply(parentId === undefined
-      ? this.#moveOnThisLevel(moved)
+      ? this.#moveOnThisLevel(nodeId, moved)
       : this.#moveToLevel(moved, parentId));
 
     // Clear the preview in case nothing changed.
@@ -107,6 +115,24 @@ export class DragActions {
       this.#store.apply(setEnd(this.#store.graph, connectorId, end, target, viewId, shown));
     }
     this.#canvas.render(this.#store.graph);
+  }
+
+  /** Show a line's control point where it is being dragged. */
+  previewControl(lineId, index, clientX, clientY) {
+    const point = this.#viewport.toDrawing(clientX, clientY);
+    const connectors = this.#canvas.view.connectors.map((line) => (line.id === lineId
+      ? { ...line, via: line.via.map((stop, number) => (number === index ? point : stop)) }
+      : line));
+
+    this.#canvas.draw(connectors, this.#canvas.boxes);
+  }
+
+  /** Keep a control point where it was dropped, and select it. */
+  keepControl(lineId, index, clientX, clientY) {
+    const point = this.#viewport.toDrawing(clientX, clientY);
+
+    this.#store.apply(moveControlPoint(this.#store.graph, lineId, index, point));
+    this.#canvas.selectControl(lineId, index);
   }
 
   /** Show a decoration's icon under the mouse, and the node it would be put on. */
@@ -166,8 +192,22 @@ export class DragActions {
     return { level, target };
   }
 
-  /** Save the new positions of moved nodes, stubs and loose line ends. */
-  #moveOnThisLevel(moved) {
+  /** The lines with control points whose ends both move, and how far they move. */
+  #findCarriedLines(nodeId, moved) {
+    const movedIds = new Set(moved.map((box) => box.id));
+    const lines = this.#canvas.view.connectors
+      .filter((line) => line.via !== undefined && movedIds.has(line.from) && movedIds.has(line.to));
+    const before = this.#canvas.boxes.get(nodeId);
+    const after = moved.find((box) => box.id === nodeId);
+
+    return {
+      lineIds: lines.map((line) => line.id),
+      distance: { x: after.x - before.x, y: after.y - before.y },
+    };
+  }
+
+  /** Save the new positions of moved nodes, stubs, loose line ends and control points. */
+  #moveOnThisLevel(nodeId, moved) {
     const nodes = moved.filter((box) => !box.isFree && !box.side);
     const positions = new Map(nodes.map((box) => [box.id, box]));
     const nodePositions = this.#canvas.findNodePositions();
@@ -176,9 +216,12 @@ export class DragActions {
       moveOutsideNode(result, viewId, box.nodeId, box)
     ), moveNodes(this.#store.graph, positions, nodePositions));
 
-    return moved.filter((box) => box.isFree).reduce((result, box) => (
+    const ended = moved.filter((box) => box.isFree).reduce((result, box) => (
       setEnd(result, box.connectorId, box.end, { point: box }, viewId)
     ), graph);
+    const { lineIds, distance } = this.#findCarriedLines(nodeId, moved);
+
+    return shiftControlPoints(ended, lineIds, distance);
   }
 
   /** Move the dragged nodes to another level. */

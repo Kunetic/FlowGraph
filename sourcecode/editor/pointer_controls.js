@@ -22,9 +22,12 @@ const IS_MAC = navigator.platform.startsWith("Mac");
  *     onToggle(id) and onSelectInside(rectangle, isAdding) change the selection,
  *     onDrag(id, position, x, y) shows a move, onDrop(id, position, x, y) keeps it,
  *     onEndDrag(id, end, x, y) and onEndDrop(id, end, x, y) do the same for a line end,
+ *     onControlDrag(id, index, x, y) and onControlDrop(id, index, x, y) for a control point,
+ *     which onSelectControl(id, index) selects on a click,
  *     onResize(id, edges, dx, dy) and onResizeDrop(id, edges, dx, dy) for a node's size,
  *     onCancel() drops it, onClickLabel(id) renames a node,
- *     onDoubleClick(id, isOnLabel) renames or opens, onJump(stubId) goes to an outside node,
+ *     onDoubleClick(id, isOnLabel, x, y) renames, opens or adds a control point to a line,
+ *     onJump(stubId) goes to an outside node,
  *     onSelectIcon(id, index) selects a decoration, onIconDrag(id, index, x, y) shows it
  *     being carried to another node, and onIconDrop(id, index, x, y) puts it there,
  *     onOpen(id) looks inside a node, onPan(dx, dy) moves the view,
@@ -35,8 +38,9 @@ export function watchPointer(svg, actions) {
   svg.addEventListener("pointerdown", (event) => handlePress(event, actions));
 
   svg.addEventListener("dblclick", (event) => {
-    // Icons and links act on a single click.
-    if (isAddingToSelection(event) || event.target.closest("[data-icon], a[href]") !== null) {
+    // Icons, links and the dots on lines act on a single click.
+    const isOnButton = event.target.closest("[data-icon], a[href], .handle") !== null;
+    if (isAddingToSelection(event) || isOnButton) {
       return;
     }
     const stubId = event.target.closest("[data-stub]")?.getAttribute("data-stub");
@@ -45,7 +49,7 @@ export function watchPointer(svg, actions) {
       return;
     }
     const isOnLabel = event.target.closest("[data-label]") !== null;
-    actions.onDoubleClick(findId(event), isOnLabel);
+    actions.onDoubleClick(findId(event), isOnLabel, event.clientX, event.clientY);
   });
 
   // Our own menu replaces the browser's. It opens when the button is released.
@@ -117,6 +121,12 @@ function handlePress(event, actions) {
 
 /** Start dragging whatever is under the mouse. */
 function startDrag(event, id, actions) {
+  const via = event.target.closest("[data-via]")?.getAttribute("data-via");
+  if (via !== undefined) {
+    followControlDrag(event, id, Number(via), actions);
+    return;
+  }
+
   const end = event.target.closest("[data-end]")?.getAttribute("data-end");
   const edges = event.target.closest("[data-resize]")?.getAttribute("data-resize");
   if (end !== undefined) {
@@ -237,6 +247,16 @@ function followEndDrag(start, id, end, actions) {
     move: (event) => actions.onEndDrag(id, end, event.clientX, event.clientY),
     drop: (event) => actions.onEndDrop(id, end, event.clientX, event.clientY),
     cancel: () => actions.onCancel(),
+  });
+}
+
+/** Move a control point of a line along with the mouse. Without movement it is selected. */
+function followControlDrag(start, id, index, actions) {
+  followDrag(start, {
+    move: (event) => actions.onControlDrag(id, index, event.clientX, event.clientY),
+    drop: (event) => actions.onControlDrop(id, index, event.clientX, event.clientY),
+    cancel: () => actions.onCancel(),
+    click: () => actions.onSelectControl(id, index),
   });
 }
 

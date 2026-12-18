@@ -11,6 +11,7 @@ const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 // The distance between the lines of a label, as a share of the font size.
 const LINE_SPACING = 1.2;
 const HANDLE_RADIUS = 6;
+const CONTROL_RADIUS = 5;
 // What each kind of icon is called and looks like, drawn in a square of 24 and scaled to fit.
 const ICONS = {
   text: { name: "Text", shape: "M6 7H18M6 12H18M6 17H13" },
@@ -34,16 +35,21 @@ const ICON_CORNER = 5;
  * @param {SVGSVGElement} svg The element to draw in.
  * @param {object[]} connectors The lines of the view.
  * @param {Map<string, object>} boxes The boxes from placeNodes().
- * @param {{selectedIds: Set<string>, selectedIcon: ?object}} options What to highlight.
+ * @param {{selectedIds: Set<string>, selectedIcon: ?object, selectedControl: ?object}} options
+ *     What to highlight.
+ * @returns {object[]} The shapes of the lines, from shapeConnectors().
  */
-export function drawGraph(svg, connectors, boxes, { selectedIds, selectedIcon }) {
+export function drawGraph(svg, connectors, boxes, { selectedIds, selectedIcon, selectedControl }) {
   svg.replaceChildren(createArrowHead());
 
   // Lines go behind the boxes. Their labels and handles go on top, to stay usable.
-  const drawn = shapeConnectors(connectors, boxes).map(createConnector);
+  const shapes = shapeConnectors(connectors, boxes);
+  const drawn = shapes.map(createConnector);
   const nodes = [...boxes.values()].filter((box) => !box.isFree).map(createNode);
   svg.append(...drawn.map((parts) => parts.line), ...nodes, ...drawn.map((parts) => parts.top));
-  markSelected(svg, selectedIds, selectedIcon);
+  markSelected(svg, selectedIds, selectedIcon, selectedControl);
+
+  return shapes;
 }
 
 /**
@@ -52,8 +58,9 @@ export function drawGraph(svg, connectors, boxes, { selectedIds, selectedIcon })
  * @param {SVGSVGElement} svg The drawing.
  * @param {Set<string>} selectedIds What to highlight.
  * @param {?{nodeId: string, index: number|"graph"}} selectedIcon A decoration to highlight.
+ * @param {?{lineId: string, index: number}} [selectedControl] A control point to highlight.
  */
-export function markSelected(svg, selectedIds, selectedIcon) {
+export function markSelected(svg, selectedIds, selectedIcon, selectedControl = null) {
   for (const element of svg.querySelectorAll("[data-id], [data-stub]")) {
     const id = element.getAttribute("data-id") ?? element.getAttribute("data-stub");
     element.classList.toggle("selected", selectedIds.has(id));
@@ -62,6 +69,12 @@ export function markSelected(svg, selectedIds, selectedIcon) {
     const isSelected = icon.closest("[data-id]").getAttribute("data-id") === selectedIcon?.nodeId
       && icon.getAttribute("data-index") === String(selectedIcon.index);
     icon.classList.toggle("selected", isSelected);
+  }
+  for (const handle of svg.querySelectorAll(".handle[data-via]")) {
+    const lineId = handle.closest("[data-id]").getAttribute("data-id");
+    const isSelected = lineId === selectedControl?.lineId
+      && handle.getAttribute("data-via") === String(selectedControl.index);
+    handle.classList.toggle("chosen", isSelected);
   }
 }
 
@@ -224,6 +237,7 @@ function createConnector({ connector, path, start, end, labelX, labelY }) {
   // The label is centered on the line. Its white edge hides the line behind the text.
   top.append(createLabel(connector.label ?? "", labelX, labelY));
   top.append(createHandle("from", start), createHandle("to", end));
+  top.append(...(connector.via ?? []).map(createControlHandle));
   showHandlesOnHover(top, [behind, top]);
 
   return { line: behind, top };
@@ -241,6 +255,13 @@ function showHandlesOnHover(top, parts) {
 function createHandle(endName, point) {
   return createElement("circle", {
     class: "handle", "data-end": endName, cx: point.x, cy: point.y, r: HANDLE_RADIUS,
+  });
+}
+
+/** Make the dot of a control point, which can be dragged and selected. */
+function createControlHandle(point, index) {
+  return createElement("circle", {
+    class: "handle control", "data-via": index, cx: point.x, cy: point.y, r: CONTROL_RADIUS,
   });
 }
 

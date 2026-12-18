@@ -93,8 +93,12 @@ function addAutomaticEnds(groups, connectors, boxes) {
   }
 }
 
-/** The middle of the box at a line's other end. */
+/** Where a line heads from one end: its nearest control point, or the middle of its other box. */
 function findOtherCenter(line, end, boxes) {
+  if ((line.via?.length ?? 0) > 0) {
+    return end === "from" ? line.via[0] : line.via.at(-1);
+  }
+
   return findCenter(boxes.get(line[end === "from" ? "to" : "from"]));
 }
 

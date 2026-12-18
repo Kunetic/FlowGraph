@@ -136,10 +136,17 @@ function pasteLine(added, clip, line, where) {
   const freeEnds = ENDS.filter((end) => copy[end] === undefined);
 
   // Free ends need their points, and the line needs to say which level it is on.
+  const offset = isInside ? { x: 0, y: 0 } : where.offset;
   if (freeEnds.length > 0) {
     copy.parent = isInside ? added.newIds.get(home) : where.level;
-    const offset = isInside ? { x: 0, y: 0 } : where.offset;
     placeFreeEnds(added, id, freeEnds, { points: clip.layout[line.id], offset });
+  }
+
+  // Control points move along with the rest of the clip.
+  const via = clip.layout[line.id]?.via ?? [];
+  if (via.length > 0) {
+    const moved = via.map((stop) => shift(stop, offset));
+    added.graph.layout[id] = { ...added.graph.layout[id], via: moved };
   }
 
   if (!isInside) {

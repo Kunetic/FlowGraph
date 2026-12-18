@@ -68,7 +68,9 @@ function copyLines(graph, selectedIds, { copied, linked }, { ends, layout }) {
     }
 
     // A line inside a copied node stays as it is. Others remember where they were shown.
-    const points = isInside ? graph.layout?.[line.id] : ends.get(line.id);
+    const via = graph.layout?.[line.id]?.via;
+    const shownPoints = via === undefined ? ends.get(line.id) : { ...ends.get(line.id), via };
+    const points = isInside ? graph.layout?.[line.id] : shownPoints;
     if (points !== undefined) {
       layout[line.id] = points;
     }
